@@ -1,0 +1,141 @@
+// apps/admin/src/lib/api.ts
+/**
+ * Thin wrapper around fetch for the CITC API.
+ * - Automatically attaches Authorization header from localStorage (access token).
+ * - On 401, attempts a silent token refresh and retries once.
+ * - Throws ApiError on non-2xx responses.
+ */
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+function getAccessToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('citc_access_token');
+}
+
+function setAccessToken(token: string): void {
+  localStorage.setItem('citc_access_token', token);
+}
+
+function clearTokens(): void {
+  localStorage.removeItem('citc_access_token');
+}
+
+async function handleResponse<T>(res: Response): Promise<T> {
+  if (res.ok) {
+    const text = await res.text();
+    if (!text) return {} as T;
+    const parsed = JSON.parse(text);
+    if (parsed && typeof parsed === 'object' && 'data' in parsed) {
+      return parsed.data as T;
+    }
+    return parsed as T;
+  }
+
+  let errorBody: { error?: { code?: string; message?: string } } = {};
+  try {
+    errorBody = await res.json();
+  } catch {
+    // ignore parse error
+  }
+
+  throw new ApiError(
+    res.status,
+    errorBody.error?.code ?? 'UNKNOWN_ERROR',
+    errorBody.error?.message ?? `HTTP ${res.status}`,
+  );
+}
+
+async function refreshAccessToken(): Promise<string | null> {
+  try {
+    const res = await fetch(`${API_BASE}/admin/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include', // sends the httpOnly refresh cookie
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { accessToken: string };
+    setAccessToken(data.accessToken);
+    return data.accessToken;
+  } catch {
+    return null;
+  }
+}
+
+type RequestOptions = Omit<RequestInit, 'body'> & {
+  body?: unknown;
+  siteId?: string;
+};
+
+export async function apiRequest<T = unknown>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  const { body, siteId, ...fetchOptions } = options;
+  const token = getAccessToken();
+
+  const headers: Record<string, string> = {
+    ...(fetchOptions.headers as Record<string, string>),
+  };
+
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (siteId) headers['X-Site-Id'] = siteId;
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...fetchOptions,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    credentials: 'include',
+  });
+
+  // Silent refresh on 401
+  if (res.status === 401) {
+    const newToken = await refreshAccessToken();
+    if (newToken) {
+      headers['Authorization'] = `Bearer ${newToken}`;
+      const retryRes = await fetch(`${API_BASE}${path}`, {
+        ...fetchOptions,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        credentials: 'include',
+      });
+      return handleResponse<T>(retryRes);
+    }
+    // Refresh failed — clear tokens and redirect to login
+    clearTokens();
+    if (typeof window !== 'undefined') {
+      window.location.href = '/login';
+    }
+    throw new ApiError(401, 'SESSION_EXPIRED', 'Session expired. Please log in again.');
+  }
+
+  return handleResponse<T>(res);
+}
+
+// Convenience methods
+export const api = {
+  get: <T = unknown>(path: string, opts?: RequestOptions) =>
+    apiRequest<T>(path, { ...opts, method: 'GET' }),
+  post: <T = unknown>(path: string, body?: unknown, opts?: RequestOptions) =>
+    apiRequest<T>(path, { ...opts, method: 'POST', body }),
+  patch: <T = unknown>(path: string, body?: unknown, opts?: RequestOptions) =>
+    apiRequest<T>(path, { ...opts, method: 'PATCH', body }),
+  put: <T = unknown>(path: string, body?: unknown, opts?: RequestOptions) =>
+    apiRequest<T>(path, { ...opts, method: 'PUT', body }),
+  delete: <T = unknown>(path: string, opts?: RequestOptions) =>
+    apiRequest<T>(path, { ...opts, method: 'DELETE' }),
+};
+
+export { setAccessToken, clearTokens };
+

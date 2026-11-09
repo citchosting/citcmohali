@@ -14,27 +14,28 @@
     }
   },
   "scripts": {
-    "build": "tsc && pnpm prisma generate",
+    "build": "tsc && pnpm db:generate",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src --ext .ts",
-    "prisma": "prisma",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev",
-    "db:deploy": "prisma migrate deploy",
-    "db:reset": "prisma migrate reset",
-    "db:studio": "prisma studio",
-    "db:seed": "tsx prisma/seed.ts"
+    "lint": "eslint src",
+    "prisma": "dotenv -e ../../.env -- prisma",
+    "db:generate": "dotenv -e ../../.env -- prisma generate",
+    "db:migrate": "dotenv -e ../../.env -- prisma migrate dev",
+    "db:deploy": "dotenv -e ../../.env -- prisma migrate deploy",
+    "db:reset": "dotenv -e ../../.env -- prisma migrate reset",
+    "db:studio": "dotenv -e ../../.env -- prisma studio",
+    "db:seed": "dotenv -e ../../.env -- tsx prisma/seed.ts"
   },
   "dependencies": {
     "@citc/config": "workspace:*",
-    "@prisma/client": "^6.9.0"
+    "@prisma/client": "^6.9.0",
+    "argon2": "^0.45.2"
   },
   "devDependencies": {
     "@citc/tsconfig": "workspace:*",
     "@types/node": "^24.0.10",
+    "dotenv-cli": "^11.1.0",
     "prisma": "^6.9.0",
     "tsx": "^4.19.4",
     "typescript": "^5.8.3"
   }
 }
-

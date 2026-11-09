@@ -28,9 +28,12 @@
     "gen:secrets": "node scripts/gen-secrets.mjs"
   },
   "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^8.72.1",
+    "@typescript-eslint/parser": "^8.72.1",
+    "eslint": "^9.39.5",
+    "prettier": "^3.5.3",
     "turbo": "^2.5.4",
     "typescript": "^5.8.3",
-    "prettier": "^3.5.3"
+    "typescript-eslint": "^8.72.1"
   }
 }
-

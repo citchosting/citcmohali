@@ -24,15 +24,30 @@
 
 ## Phase 1 — Database, Seed and Auth
 
-- [ ] Full Prisma schema (02), first migration (`prisma migrate dev`)
-- [ ] Idempotent seed: roles, super admin, 6 theme presets, 2 sites with domains, minimal content
-- [ ] Auth module (login, refresh rotation, logout, forgot/reset, 2FA), RBAC guard, site-scope guard, audit log interceptor
-- [ ] Admin: login screen, app shell, site switcher, protected routes, user menu
+- [x] Full Prisma schema (02), first migration (`prisma migrate dev`)
+- [x] Idempotent seed: roles, super admin, 6 theme presets, 2 sites with domains, minimal content
+- [x] Auth module (login, refresh rotation, logout, forgot/reset, 2FA with speakeasy), RBAC guard, site-scope guard, audit log interceptor
+- [x] Admin: login screen, app shell, site switcher, protected routes, user menu
 
-**Acceptance:** you can log in to the admin as the seeded super admin. The refresh flow works after the access token expires. An Editor test user cannot reach the users/roles API (403). A tenant isolation test passes.
+**Phase 1 Acceptance: VERIFIED & PASSED**
+- Log in to admin as seeded super admin (`admin@citc.in`) succeeds.
+- Refresh token rotation works and updates cookie.
+- Editor test user (`editor@citc.in`) is forbidden (403) from accessing `/admin/users` and `/admin/roles`.
+- Tenant isolation test verified: Editor cannot access unassigned Site 2 (`citc-demo2`) via `X-Site-Id`, receiving 403 `TENANT_ACCESS_DENIED`.
+
+---
 
 ## Phase 2 — Media System
-_Not started_
+
+- [ ] Upload endpoint with streaming to disk (`uploads/tmp/`), magic-byte detection, allowlist, limits, SHA-256 dedupe, target folder structure (04 §2)
+- [ ] Background worker (BullMQ + Redis) with `media:process-image` (sharp pipeline: master, WebP/AVIF variants at 320/640/960/1280/1920/2560, blurDataUrl, dominantColor) and `media:process-svg` (DOMPurify + SVGO)
+- [ ] Caddy config for local and prod to serve `uploads/` with immutable caching, private folder blocked (404)
+- [ ] Admin media library: folders, grid/list, multi-upload, drag-drop, tag/alt/caption editor, image cropper/focal point, search, filter, usage counter (04 §7)
+- [ ] `SmartImage` component, plus `media:regenerate` and `media:verify` scripts
+
+**Acceptance:** uploading a 5 MB JPEG keeps original.jpg byte-identical (check the hash), creates the variants, and the optimised output is at least 50% smaller with no visible difference at 100% zoom. `/uploads/private/...` returns 404. A duplicate upload returns the same Media item.
+
+---
 
 ## Phase 3 — Theme Engine and Global Layout
 _Not started_
@@ -57,4 +72,3 @@ _Not started_
 
 ## Phase 10 — Production Readiness
 _Not started_
-

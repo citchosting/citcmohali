@@ -6,6 +6,7 @@ import 'reflect-metadata';
 
 import { NestFactory } from '@nestjs/core';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import cookieParser from 'cookie-parser';
 import { loadConfig } from '@citc/config';
 
 import { AppModule } from './app.module.js';
@@ -16,6 +17,20 @@ async function bootstrap() {
 
   const app = await NestFactory.create(AppModule, {
     logger: ['error', 'warn', 'log'],
+  });
+
+  app.use(cookieParser());
+
+  app.enableCors({
+    origin: [
+      config.APP_URL_ADMIN,
+      config.WEB_INTERNAL_URL,
+      'http://localhost:3000',
+      'http://localhost:3001',
+      'http://127.0.0.1:3000',
+      'http://127.0.0.1:3001',
+    ],
+    credentials: true,
   });
 
   // Global prefix for all routes

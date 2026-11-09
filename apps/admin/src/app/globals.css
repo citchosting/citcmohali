@@ -1,0 +1,42 @@
+/* apps/admin/src/app/globals.css */
+@import 'tailwindcss';
+
+@theme {
+  --color-brand-50: oklch(97% 0.01 250);
+  --color-brand-100: oklch(93% 0.03 250);
+  --color-brand-200: oklch(85% 0.06 250);
+  --color-brand-300: oklch(76% 0.1 250);
+  --color-brand-400: oklch(66% 0.15 250);
+  --color-brand-500: oklch(55% 0.2 250);
+  --color-brand-600: oklch(45% 0.19 250);
+  --color-brand-700: oklch(37% 0.17 250);
+  --color-brand-800: oklch(30% 0.13 250);
+  --color-brand-900: oklch(24% 0.09 250);
+  --color-brand-950: oklch(18% 0.06 250);
+
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --radius: 0.5rem;
+}
+
+/* Smooth focus rings */
+*:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: oklch(80% 0 0);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: oklch(65% 0 0);
+}
+

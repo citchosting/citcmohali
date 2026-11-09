@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Build outputs
+dist/
+.next/
+.turbo/
+out/
+
+# Uploads (never committed)
+uploads/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/settings.json
+.idea/
+
+# Testing
+coverage/
+playwright-report/
+test-results/
+
+# Prisma
+packages/db/prisma/migrations/*.sql.bak
+
+# Next.js
+.vercel
+

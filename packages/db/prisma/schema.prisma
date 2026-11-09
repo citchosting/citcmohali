@@ -1,0 +1,861 @@
+// Prisma schema — source of truth for the CITC Sapphire database.
+// All changes must go through migrations: `prisma migrate dev` locally,
+// `prisma migrate deploy` in production. Never use `db push` in production.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// ENUMS
+// ============================================================
+
+enum ContentStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+  DOCUMENT
+  AUDIO
+  SVG
+  OTHER
+}
+
+enum MediaStatus {
+  PROCESSING
+  READY
+  FAILED
+}
+
+// ============================================================
+// MULTI-TENANT CORE
+// ============================================================
+
+model Site {
+  id            String   @id @default(cuid())
+  key           String   @unique // short slug, used in upload paths e.g. "citc-main"
+  name          String
+  defaultLocale String   @default("en")
+  locales       String[] @default(["en"])
+  activeThemeId String?
+  maintenance   Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  domains       Domain[]
+  settings      SiteSetting?
+  themes        Theme[]
+  memberships   SiteMembership[]
+  pages         Page[]
+  pageTemplates PageTemplate[]
+  savedSections SavedSection[]
+  services      Service[]
+  industries    Industry[]
+  projects      Project[]
+  posts         Post[]
+  categories    Category[]
+  tags          Tag[]
+  teamMembers   TeamMember[]
+  testimonials  Testimonial[]
+  clients       Client[]
+  faqs          Faq[]
+  technologies  Technology[]
+  pricingPlans  PricingPlan[]
+  locations     Location[]
+  jobs          Job[]
+  awards        Award[]
+  menus         Menu[]
+  media         Media[]
+  mediaFolders  MediaFolder[]
+  forms         Form[]
+  submissions   FormSubmission[]
+  jobApplications JobApplication[]
+  subscribers   NewsletterSubscriber[]
+  redirects     Redirect[]
+  notFoundLogs  NotFoundLog[]
+  auditLogs     AuditLog[]
+}
+
+model Domain {
+  id                String  @id @default(cuid())
+  siteId            String
+  host              String  @unique // "citc.in", "www.citc.in", "localhost"
+  isPrimary         Boolean @default(false)
+  redirectToPrimary Boolean @default(true)
+  verified          Boolean @default(false)
+  createdAt         DateTime @default(now())
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId])
+}
+
+model SiteSetting {
+  siteId       String @id
+  general      Json // name, tagline, logoLight/Dark mediaId, faviconId, ogDefaultId
+  contact      Json // phones[], emails[], whatsapp, addresses(locationIds), hours
+  social       Json // [{platform, url}]
+  header       Json // topbar config, navbar variant, sticky, transparentOnHero, cta
+  footer       Json // variant, columns[], newsletter, bottom links, copyright
+  floating     Json // whatsapp/call buttons, backToTop, popup config
+  integrations Json // ga4, gtm, metaPixel, clarity, recaptcha/turnstile keys(public), chatEmbed
+  scripts      Json // headHtml, bodyStartHtml, bodyEndHtml (super admin only)
+  seo          Json // titleTemplate, defaultDescription, robotsTxt, aiCrawlers, org schema info
+  mail         Json // smtp override (encrypted secret), fromName, fromEmail
+  media        Json // qualityMode, maxDimension, keepOriginal
+  cookie       Json
+  updatedAt    DateTime @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================
+// THEME
+// ============================================================
+
+model Theme {
+  id        String  @id @default(cuid())
+  siteId    String? // null = global preset available to all sites
+  name      String
+  slug      String
+  isPreset  Boolean @default(false)
+  tokens    Json // ThemeTokens (see 05_THEME_ENGINE)
+  customCss String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  site Site? @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, slug])
+}
+
+// ============================================================
+// USERS & AUTH
+// ============================================================
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  name              String
+  passwordHash      String
+  avatarId          String?
+  isSuperAdmin      Boolean   @default(false)
+  isActive          Boolean   @default(true)
+  twoFactorSecret   String? // encrypted with APP_ENCRYPTION_KEY
+  twoFactorEnabled  Boolean   @default(false)
+  failedLoginCount  Int       @default(0)
+  lockedUntil       DateTime?
+  lastLoginAt       DateTime?
+  authorProfile     Json? // bio, title, social links for E-E-A-T author pages
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  memberships    SiteMembership[]
+  refreshTokens  RefreshToken[]
+  passwordResets PasswordReset[]
+  auditLogs      AuditLog[]
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique // Admin, Editor, Author, SEO Manager, HR
+  permissions String[] // e.g. ["pages.read","pages.write","pages.publish"]
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  memberships SiteMembership[]
+}
+
+model SiteMembership {
+  userId    String
+  siteId    String
+  roleId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id])
+
+  @@id([userId, siteId])
+  @@index([siteId])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?
+  ip        String?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ============================================================
+// PAGES
+// ============================================================
+
+model Page {
+  id          String        @id @default(cuid())
+  siteId      String
+  locale      String        @default("en")
+  title       String
+  slug        String // "" or "home" = homepage; nested like "services/web-development"
+  isHomepage  Boolean       @default(false)
+  template    String        @default("default") // default | landing | legal
+  sections    Json // SectionInstance[] - published version
+  draft       Json? // SectionInstance[] - working copy
+  status      ContentStatus @default(DRAFT)
+  publishedAt DateTime?
+  scheduledAt DateTime?
+  seo         Json?
+  sortOrder   Int           @default(0)
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  createdById String?
+  updatedById String?
+
+  site      Site           @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  revisions PageRevision[]
+
+  @@unique([siteId, slug, locale])
+  @@index([siteId, status, publishedAt])
+  @@index([siteId])
+}
+
+model PageRevision {
+  id          String   @id @default(cuid())
+  pageId      String
+  snapshot    Json // full SectionInstance[]
+  note        String?
+  createdById String
+  createdAt   DateTime @default(now())
+
+  page Page @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([pageId])
+}
+
+model PageTemplate {
+  id          String  @id @default(cuid())
+  siteId      String? // null = global template
+  name        String
+  sections    Json
+  thumbnailId String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  site Site? @relation(fields: [siteId], references: [id], onDelete: Cascade)
+}
+
+model SavedSection {
+  id        String  @id @default(cuid())
+  siteId    String? // null = global
+  name      String
+  section   Json
+  createdAt DateTime @default(now())
+
+  site Site? @relation(fields: [siteId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================
+// COLLECTIONS — common fields abstracted via comments
+// All have: siteId, locale, slug, status, publishedAt, scheduledAt,
+//           seo, sortOrder, deletedAt, createdAt, updatedAt, createdById, updatedById
+// ============================================================
+
+model Service {
+  id          String        @id @default(cuid())
+  siteId      String
+  locale      String        @default("en")
+  title       String
+  slug        String
+  icon        String?
+  excerpt     String
+  body        Json // TipTap JSON
+  coverId     String?
+  features    Json          @default("[]") // string[]
+  faqIds      String[]      @default([])
+  parentId    String? // sub-service
+  industryIds String[]      @default([])
+  status      ContentStatus @default(DRAFT)
+  publishedAt DateTime?
+  scheduledAt DateTime?
+  seo         Json?
+  sortOrder   Int           @default(0)
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  createdById String?
+  updatedById String?
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, slug, locale])
+  @@index([siteId, status, publishedAt])
+}
+
+model Industry {
+  id          String        @id @default(cuid())
+  siteId      String
+  locale      String        @default("en")
+  title       String
+  slug        String
+  icon        String?
+  excerpt     String
+  body        Json
+  coverId     String?
+  status      ContentStatus @default(DRAFT)
+  publishedAt DateTime?
+  scheduledAt DateTime?
+  seo         Json?
+  sortOrder   Int           @default(0)
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  createdById String?
+  updatedById String?
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, slug, locale])
+  @@index([siteId, status])
+}
+
+model Project {
+  id            String        @id @default(cuid())
+  siteId        String
+  locale        String        @default("en")
+  title         String
+  slug          String
+  client        String?
+  industryId    String?
+  serviceIds    String[]      @default([])
+  technologyIds String[]      @default([])
+  excerpt       String
+  challenge     Json? // TipTap JSON
+  solution      Json? // TipTap JSON
+  results       Json? // TipTap JSON
+  metrics       Json          @default("[]") // [{label, value}]
+  gallery       String[]      @default([]) // mediaIds
+  coverId       String?
+  projectUrl    String?
+  featured      Boolean       @default(false)
+  status        ContentStatus @default(DRAFT)
+  publishedAt   DateTime?
+  scheduledAt   DateTime?
+  seo           Json?
+  sortOrder     Int           @default(0)
+  deletedAt     DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  createdById   String?
+  updatedById   String?
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, slug, locale])
+  @@index([siteId, status, publishedAt])
+}
+
+model Post {
+  id          String        @id @default(cuid())
+  siteId      String
+  locale      String        @default("en")
+  title       String
+  slug        String
+  excerpt     String
+  body        Json // TipTap JSON
+  coverId     String?
+  authorId    String?
+  categoryIds String[]      @default([])
+  tagIds      String[]      @default([])
+  readingTime Int           @default(0) // minutes
+  featured    Boolean       @default(false)
+  tldr        String?
+  status      ContentStatus @default(DRAFT)
+  publishedAt DateTime?
+  scheduledAt DateTime?
+  seo         Json?
+  sortOrder   Int           @default(0)
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  createdById String?
+  updatedById String?
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, slug, locale])
+  @@index([siteId, status, publishedAt])
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  siteId      String
+  locale      String   @default("en")
+  name        String
+  slug        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, slug, locale])
+  @@index([siteId])
+}
+
+model Tag {
+  id        String   @id @default(cuid())
+  siteId    String
+  locale    String   @default("en")
+  name      String
+  slug      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, slug, locale])
+  @@index([siteId])
+}
+
+model TeamMember {
+  id           String        @id @default(cuid())
+  siteId       String
+  locale       String        @default("en")
+  name         String
+  slug         String
+  designation  String
+  bio          Json?
+  photoId      String?
+  socials      Json          @default("[]") // [{platform, url}]
+  department   String?
+  showOnAbout  Boolean       @default(true)
+  status       ContentStatus @default(PUBLISHED)
+  publishedAt  DateTime?
+  scheduledAt  DateTime?
+  seo          Json?
+  sortOrder    Int           @default(0)
+  deletedAt    DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  createdById  String?
+  updatedById  String?
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, slug, locale])
+  @@index([siteId])
+}
+
+model Testimonial {
+  id          String   @id @default(cuid())
+  siteId      String
+  name        String
+  designation String
+  company     String
+  avatarId    String?
+  quote       String
+  rating      Int?
+  videoUrl    String?
+  projectId   String?
+  sortOrder   Int      @default(0)
+  deletedAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId])
+}
+
+model Client {
+  id        String   @id @default(cuid())
+  siteId    String
+  name      String
+  logoId    String?
+  url       String?
+  featured  Boolean  @default(false)
+  sortOrder Int      @default(0)
+  deletedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId])
+}
+
+model Faq {
+  id          String   @id @default(cuid())
+  siteId      String
+  locale      String   @default("en")
+  question    String
+  answer      Json // TipTap JSON
+  group       String?
+  sortOrder   Int      @default(0)
+  deletedAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId])
+}
+
+model Technology {
+  id        String   @id @default(cuid())
+  siteId    String
+  name      String
+  slug      String
+  logoId    String?
+  category  String // frontend, backend, cloud, mobile, database, devops, ai
+  sortOrder Int      @default(0)
+  deletedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, slug])
+  @@index([siteId])
+}
+
+model PricingPlan {
+  id          String   @id @default(cuid())
+  siteId      String
+  name        String
+  price       String
+  period      String?
+  features    Json     @default("[]") // string[]
+  highlighted Boolean  @default(false)
+  ctaLabel    String
+  ctaUrl      String
+  sortOrder   Int      @default(0)
+  deletedAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId])
+}
+
+model Location {
+  id          String   @id @default(cuid())
+  siteId      String
+  name        String
+  address     Json // { street, city, state, postalCode, country }
+  phone       String
+  email       String
+  mapEmbedUrl String?
+  lat         Float?
+  lng         Float?
+  hours       Json     @default("{}") // { mon-fri, sat, sun }
+  isHeadOffice Boolean @default(false)
+  gbpUrl      String? // Google Business Profile URL
+  sortOrder   Int      @default(0)
+  deletedAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId])
+}
+
+model Job {
+  id           String        @id @default(cuid())
+  siteId       String
+  locale       String        @default("en")
+  title        String
+  slug         String
+  department   String
+  location     String
+  type         String // full-time, part-time, contract, internship
+  experience   String
+  salary       String?
+  body         Json // TipTap JSON
+  applyFormId  String?
+  validThrough DateTime?
+  isRemote     Boolean       @default(false)
+  status       ContentStatus @default(DRAFT)
+  publishedAt  DateTime?
+  scheduledAt  DateTime?
+  seo          Json?
+  sortOrder    Int           @default(0)
+  deletedAt    DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  createdById  String?
+  updatedById  String?
+
+  site         Site            @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  applications JobApplication[]
+
+  @@unique([siteId, slug, locale])
+  @@index([siteId, status])
+}
+
+model Award {
+  id        String   @id @default(cuid())
+  siteId    String
+  title     String
+  issuer    String
+  year      Int
+  logoId    String?
+  sortOrder Int      @default(0)
+  deletedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId])
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+
+model Menu {
+  id        String   @id @default(cuid())
+  siteId    String
+  key       String // topbar | header | footer-1..4 | mobile | legal
+  name      String
+  items     Json     @default("[]") // MenuItem tree
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, key])
+  @@index([siteId])
+}
+
+// ============================================================
+// MEDIA
+// ============================================================
+
+model MediaFolder {
+  id        String   @id @default(cuid())
+  siteId    String
+  name      String
+  parentId  String?
+  createdAt DateTime @default(now())
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId])
+}
+
+model Media {
+  id             String      @id @default(cuid())
+  siteId         String
+  folderId       String?
+  kind           MediaKind
+  status         MediaStatus @default(PROCESSING)
+  originalName   String
+  fileName       String // sanitized slug name
+  storagePath    String // relative to UPLOAD_DIR, e.g. "sites/citc-main/images/2026/11/hero-k3f9a2/"
+  mimeType       String
+  sizeBytes      Int // original size
+  optimizedBytes Int?
+  width          Int?
+  height         Int?
+  durationSec    Float?
+  sha256         String // dedupe per site
+  variants       Json? // [{format, width, height, path, bytes}]
+  blurDataUrl    String? // tiny LQIP placeholder (base64)
+  dominantColor  String?
+  focalX         Float       @default(0.5)
+  focalY         Float       @default(0.5)
+  alt            String?
+  title          String?
+  caption        String?
+  isPrivate      Boolean     @default(false)
+  uploadedById   String
+  deletedAt      DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  site   Site         @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  usages MediaUsage[]
+
+  @@index([siteId, sha256])
+  @@index([siteId, status])
+}
+
+model MediaUsage {
+  mediaId    String
+  entityType String
+  entityId   String
+  field      String
+
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@id([mediaId, entityType, entityId, field])
+}
+
+// ============================================================
+// FORMS & LEADS
+// ============================================================
+
+model Form {
+  id        String   @id @default(cuid())
+  siteId    String
+  name      String
+  key       String // contact, quote, newsletter, etc.
+  fields    Json     @default("[]") // FormField[]
+  settings  Json     @default("{}") // recipients, autoReply, successMessage, redirectUrl, captcha
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  site        Site             @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  submissions FormSubmission[]
+
+  @@unique([siteId, key])
+  @@index([siteId])
+}
+
+model FormSubmission {
+  id         String   @id @default(cuid())
+  siteId     String
+  formId     String
+  data       Json
+  files      String[] @default([]) // private mediaIds
+  status     String   @default("NEW") // NEW CONTACTED QUALIFIED CLOSED SPAM
+  notes      Json?
+  ip         String?
+  userAgent  String?
+  sourceUrl  String?
+  utm        Json?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  form Form @relation(fields: [formId], references: [id])
+
+  @@index([siteId, formId])
+  @@index([siteId, status])
+}
+
+model JobApplication {
+  id            String   @id @default(cuid())
+  siteId        String
+  jobId         String
+  name          String
+  email         String
+  phone         String?
+  resumeMediaId String
+  coverLetter   String?
+  data          Json?
+  status        String   @default("NEW") // NEW SHORTLISTED INTERVIEW OFFERED REJECTED
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  job  Job  @relation(fields: [jobId], references: [id])
+
+  @@index([siteId, jobId])
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  siteId    String
+  email     String
+  confirmed Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, email])
+  @@index([siteId])
+}
+
+// ============================================================
+// SEO / OPS
+// ============================================================
+
+model Redirect {
+  id       String  @id @default(cuid())
+  siteId   String
+  from     String
+  to       String
+  code     Int     @default(301)
+  hits     Int     @default(0)
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, from])
+  @@index([siteId, isActive])
+}
+
+model NotFoundLog {
+  id         String   @id @default(cuid())
+  siteId     String
+  path       String
+  referrer   String?
+  hits       Int      @default(1)
+  lastSeenAt DateTime
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, path])
+  @@index([siteId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  siteId     String?
+  userId     String?
+  action     String
+  entityType String
+  entityId   String?
+  diff       Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  site Site? @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([siteId])
+  @@index([userId])
+  @@index([entityType, entityId])
+}
+

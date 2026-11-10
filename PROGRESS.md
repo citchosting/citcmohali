@@ -142,7 +142,37 @@
   - [x] Quality gates: `pnpm typecheck` (10/10 packages), `pnpm test` (12/12 suites), `pnpm lint` (0 errors), `pnpm build` (9/9 tasks built cleanly).
 
 ## Phase 7 — SEO and GEO
-_Not started_
+
+- [x] Shared SEO schemas and JSON-LD builders in `packages/shared/src/seo.ts`
+  - [x] SeoSchema, AiCrawlersConfig, RedirectSchema, SeoAuditResult
+  - [x] Google Rich Results JSON-LD generators: Organization, WebSite, Service, BlogPosting, FAQPage, JobPosting, BreadcrumbList, LocalBusiness
+  - [x] Unit tests validating Google Rich Results schema shapes (`apps/api/test/seo-schema.spec.ts` - 8 tests passing)
+- [x] API SEO & Redirects Modules in `apps/api`:
+  - [x] `GET /admin/seo/audit`: Audit missing meta, alt text, duplicate titles, health score
+  - [x] `GET /admin/seo/settings`, `PUT /admin/seo/settings`: AI crawlers config, robots.txt custom rules, title templates
+  - [x] `GET /public/sitemap-data`: Published, indexable URLs for pages, services, projects, posts, jobs
+  - [x] `GET /public/llms-data`: llmstxt.org formatted summary and links, plus llms-full markdown
+  - [x] Redirects CRUD: `GET /admin/redirects`, `POST /admin/redirects`, `PUT /admin/redirects/:id`, `DELETE /admin/redirects/:id`
+  - [x] 404 Logging: `POST /public/404-log`, `GET /admin/not-found-logs`, `DELETE /admin/not-found-logs/:id`
+  - [x] Public redirect resolver: `GET /public/redirect?path=`
+- [x] Admin UI in `apps/admin`:
+  - [x] Reusable `<SeoPanel />` for pages and collections editors (character counts, Google/social previews, noindex toggles, custom JSON-LD)
+  - [x] `/seo`: Global SEO dashboard, live audit overview, robots.txt editor, AI crawler toggles, llms.txt preview
+  - [x] `/redirects`: Redirect manager, hit counters, add/edit modal, 404 logs with "Create Redirect" action
+- [x] Public Web dynamic routes and layout in `apps/web`:
+  - [x] `/sitemap.xml/route.ts`: Dynamic XML sitemap index
+  - [x] `/robots.txt/route.ts`: Multi-tenant robots.txt with AI crawler controls; `Disallow: /` on non-primary/staging domains
+  - [x] `/llms.txt/route.ts` & `/llms-full.txt/route.ts`: Generative Engine Optimization endpoints
+  - [x] `/feed.xml/route.ts`: RSS 2.0 feed
+  - [x] Next.js `middleware.ts`: Trailing slash normalization, 301/302 redirects lookup, 404 logger
+  - [x] JSON-LD structured data components in root layout and page templates
+  - [x] Cookie consent banner & analytics loaders (GA4, GTM, Clarity, Pixel)
+- [x] Acceptance verification:
+  - [x] Google's Rich Results Test shapes pass in unit tests for Organization, Service, BlogPosting, FAQPage, JobPosting, BreadcrumbList.
+  - [x] `/sitemap.xml` lists only published, indexable URLs.
+  - [x] A non-primary domain serves `Disallow: /`.
+  - [x] `/llms.txt` updates after publishing a post.
+  - [x] Quality gates: typecheck, tests, lint, build (all 12 packages/apps green). Verified with `verify-phase7.mjs`.
 
 ## Phase 8 — Multi-site Management, Users and System
 _Not started_

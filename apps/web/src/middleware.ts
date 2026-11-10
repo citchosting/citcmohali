@@ -24,6 +24,13 @@ export async function middleware(request: NextRequest) {
     });
   }
 
+  // Trailing slash normalization (redirect /path/ -> /path)
+  if (pathname.length > 1 && pathname.endsWith('/')) {
+    const cleanUrl = new URL(request.url);
+    cleanUrl.pathname = pathname.slice(0, -1);
+    return NextResponse.redirect(cleanUrl, 308);
+  }
+
   // Check for redirects from API
   try {
     const apiUrl = process.env.API_INTERNAL_URL || 'http://localhost:4000';

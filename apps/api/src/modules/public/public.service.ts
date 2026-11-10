@@ -167,4 +167,35 @@ export class PublicService {
       code: redirect.code,
     };
   }
+
+  async recordNotFound(target: { siteId?: string; host?: string }, path: string, referrer?: string) {
+    let resolvedSiteId = target.siteId;
+    if (!resolvedSiteId && target.host) {
+      resolvedSiteId = await this.resolveSiteIdByHost(target.host);
+    }
+    if (!resolvedSiteId) return null;
+
+    const normalizedPath = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
+
+    return prisma.notFoundLog.upsert({
+      where: {
+        siteId_path: {
+          siteId: resolvedSiteId,
+          path: normalizedPath,
+        },
+      },
+      update: {
+        hits: { increment: 1 },
+        lastSeenAt: new Date(),
+        referrer: referrer || undefined,
+      },
+      create: {
+        siteId: resolvedSiteId,
+        path: normalizedPath,
+        referrer,
+        hits: 1,
+        lastSeenAt: new Date(),
+      },
+    });
+  }
 }

@@ -1,12 +1,53 @@
 // apps/web/src/app/blog/[slug]/page.tsx
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { CitcRenderer, extractTOC } from '@citc/renderer';
 import { ChevronRight, Clock, Calendar, User, Share2, ArrowRight } from 'lucide-react';
+import { buildBlogPostingSchema, buildBreadcrumbSchema } from '@citc/shared';
 
 interface PostDetailProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: PostDetailProps): Promise<Metadata> {
+  const { slug } = await params;
+  const headersList = await headers();
+  const host = headersList.get('host') || 'localhost';
+  const apiUrl = process.env.API_INTERNAL_URL || 'http://localhost:4000';
+
+  try {
+    const res = await fetch(`${apiUrl}/public/collections/posts/${slug}?host=${host}`, {
+      headers: { 'X-Site-Host': host },
+      next: { revalidate: 3600 },
+    });
+    if (res.ok) {
+      const json = await res.json();
+      const post = json?.data?.post || json?.post;
+      if (post) {
+        return {
+          title: `${post.title} | CITC Insights`,
+          description: post.excerpt || `Read ${post.title} on CITC Engineering Insights.`,
+          alternates: {
+            canonical: `https://${host}/blog/${slug}`,
+          },
+          openGraph: {
+            title: post.title,
+            description: post.excerpt,
+            type: 'article',
+            publishedTime: post.publishedAt,
+          },
+        };
+      }
+    }
+  } catch {
+    // fallback
+  }
+
+  return {
+    title: 'Insights | CITC',
+  };
 }
 
 export default async function BlogPostDetailPage({ params }: PostDetailProps) {
@@ -56,8 +97,39 @@ export default async function BlogPostDetailPage({ params }: PostDetailProps) {
   const { post, author, relatedPosts } = data;
   const toc = extractTOC(post.body);
 
+  const baseUrl = `https://${host}`;
+  const blogSchema = buildBlogPostingSchema({
+    headline: post.title,
+    description: post.excerpt,
+    datePublished: post.publishedAt || new Date().toISOString(),
+    authorName: author?.name || 'CITC Engineering Team',
+    authorUrl: `${baseUrl}/team`,
+    publisherName: 'CITC – The Hub of IT',
+    publisherUrl: baseUrl,
+    url: `${baseUrl}/blog/${slug}`,
+  });
+
+  const breadcrumbsSchema = buildBreadcrumbSchema(
+    [
+      { name: 'Home', url: '/' },
+      { name: 'Insights', url: '/blog' },
+      { name: post.title, url: `/blog/${slug}` },
+    ],
+    baseUrl,
+  );
+
   return (
     <div className="py-12 sm:py-20 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+      {/* Schema.org Structured Data */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(blogSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbsSchema) }}
+      />
+
       {/* Breadcrumbs */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-500">
         <Link href="/" className="hover:text-blue-600 transition-colors">Home</Link>

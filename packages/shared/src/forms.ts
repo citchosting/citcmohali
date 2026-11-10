@@ -127,3 +127,4 @@ export const LeadPopupConfigSchema = z.object({
   frequency: LeadPopupFrequencySchema.default('once_session'),
 });
 export type LeadPopupConfig = z.infer<typeof LeadPopupConfigSchema>;
+

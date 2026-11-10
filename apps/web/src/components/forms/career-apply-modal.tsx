@@ -247,3 +247,4 @@ export function CareerApplyModal({ jobSlug, jobTitle }: CareerApplyModalProps) {
     </>
   );
 }
+

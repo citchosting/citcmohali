@@ -21,6 +21,8 @@ import { PagesModule } from './modules/pages/pages.module.js';
 import { CollectionsModule } from './modules/collections/collections.module.js';
 import { MailModule } from './modules/mail/mail.module.js';
 import { FormsModule } from './modules/forms/forms.module.js';
+import { RedirectsModule } from './modules/redirects/redirects.module.js';
+import { SeoModule } from './modules/seo/seo.module.js';
 import { PublicModule } from './modules/public/public.module.js';
 import { RevalidateModule } from './modules/revalidate/revalidate.module.js';
 import { AuditLogInterceptor } from './common/interceptors/audit-log.interceptor.js';
@@ -86,6 +88,8 @@ const staticModules = config.SERVE_UPLOADS
     CollectionsModule,
     MailModule,
     FormsModule,
+    RedirectsModule,
+    SeoModule,
     PublicModule,
   ],
   providers: [

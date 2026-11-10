@@ -1,13 +1,48 @@
 // apps/web/src/app/careers/[slug]/page.tsx
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { CitcRenderer } from '@citc/renderer';
 import { CareerApplyModal } from '@/components/forms/career-apply-modal';
 import { ChevronRight, MapPin, Briefcase, Clock, Send, ArrowRight } from 'lucide-react';
+import { buildJobPostingSchema, buildBreadcrumbSchema } from '@citc/shared';
 
 interface JobDetailProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: JobDetailProps): Promise<Metadata> {
+  const { slug } = await params;
+  const headersList = await headers();
+  const host = headersList.get('host') || 'localhost';
+  const apiUrl = process.env.API_INTERNAL_URL || 'http://localhost:4000';
+
+  try {
+    const res = await fetch(`${apiUrl}/public/collections/jobs/${slug}?host=${host}`, {
+      headers: { 'X-Site-Host': host },
+      next: { revalidate: 3600 },
+    });
+    if (res.ok) {
+      const json = await res.json();
+      const job = json?.data !== undefined ? json.data : json;
+      if (job) {
+        return {
+          title: `${job.title} | CITC Careers`,
+          description: `Join CITC as ${job.title} in ${job.department}. ${job.location} | ${job.type}`,
+          alternates: {
+            canonical: `https://${host}/careers/${slug}`,
+          },
+        };
+      }
+    }
+  } catch {
+    // fallback
+  }
+
+  return {
+    title: 'Careers | CITC',
+  };
 }
 
 export default async function JobDetailPage({ params }: JobDetailProps) {
@@ -48,8 +83,39 @@ export default async function JobDetailPage({ params }: JobDetailProps) {
     notFound();
   }
 
+  const baseUrl = `https://${host}`;
+  const jobSchema = buildJobPostingSchema({
+    title: job.title,
+    description: typeof job.description === 'string' ? job.description : `${job.title} role at CITC in ${job.department}`,
+    datePosted: new Date().toISOString().split('T')[0] || '2026-01-01',
+    employmentType: job.type === 'Contract' ? 'CONTRACTOR' : 'FULL_TIME',
+    hiringOrgName: 'CITC – The Hub of IT',
+    hiringOrgUrl: baseUrl,
+    locality: job.location || 'Mohali',
+    country: 'IN',
+  });
+
+  const breadcrumbsSchema = buildBreadcrumbSchema(
+    [
+      { name: 'Home', url: '/' },
+      { name: 'Careers', url: '/careers' },
+      { name: job.title, url: `/careers/${slug}` },
+    ],
+    baseUrl,
+  );
+
   return (
     <div className="py-12 sm:py-20 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+      {/* Schema.org Structured Data */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jobSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbsSchema) }}
+      />
+
       {/* Breadcrumbs */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-500">
         <Link href="/" className="hover:text-blue-600 transition-colors">Home</Link>

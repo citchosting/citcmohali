@@ -47,3 +47,4 @@ export interface ApplicationConfirmationData {
   applicantName: string;
   primaryColor?: string;
 }
+

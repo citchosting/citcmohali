@@ -82,6 +82,12 @@ export interface SiteContextData {
       showBackToTop?: boolean;
       cookieConsent?: boolean;
     };
+    integrations?: {
+      ga4Id?: string;
+      gtmId?: string;
+      metaPixelId?: string;
+      clarityId?: string;
+    };
     seo?: Record<string, unknown>;
   };
   menus: {

@@ -2,6 +2,8 @@
 import {
   Controller,
   Get,
+  Post,
+  Body,
   Query,
   Headers,
   BadRequestException,
@@ -39,5 +41,20 @@ export class PublicController {
       throw new BadRequestException('path and either siteId or host are required');
     }
     return this.publicService.getRedirect({ siteId, host: targetHost }, path);
+  }
+
+  @Public()
+  @Post('404-log')
+  async recordNotFound(
+    @Body() body: { path: string; referrer?: string },
+    @Query('siteId') siteId?: string,
+    @Query('host') host?: string,
+    @Headers('x-site-host') hostHeader?: string,
+  ) {
+    const targetHost = host || hostHeader;
+    if (!body?.path) {
+      throw new BadRequestException('path is required in request body');
+    }
+    return this.publicService.recordNotFound({ siteId, host: targetHost }, body.path, body.referrer);
   }
 }

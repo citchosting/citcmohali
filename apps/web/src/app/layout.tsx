@@ -9,6 +9,8 @@ import { Footer } from '@/components/layout/footer';
 import { FloatingElements } from '@/components/layout/floating-elements';
 import { LeadPopup } from '@/components/layout/lead-popup';
 import { MaintenanceView } from '@/components/layout/maintenance';
+import { Analytics } from '@/components/layout/analytics';
+import { buildOrganizationSchema, buildWebSiteSchema } from '@citc/shared';
 import './globals.css';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -57,6 +59,23 @@ export default async function RootLayout({
   const cardStyle = theme.tokens.cards?.style || 'bordered';
   const animationMode = theme.tokens.effects?.animations || 'subtle';
 
+  // 4. Construct JSON-LD Structured Data
+  const siteUrl = 'https://citc.in';
+  const orgSchema = buildOrganizationSchema({
+    name: settings.general?.name || site.name || 'CITC',
+    legalName: 'CITC – The Hub of IT Pvt. Ltd.',
+    url: siteUrl,
+    logoUrl: settings.general?.logoLightUrl,
+    phone: settings.contact?.phones?.[0],
+    email: settings.contact?.emails?.[0],
+    sameAs: (settings.social || []).map((s: any) => s.url).filter(Boolean),
+  });
+
+  const websiteSchema = buildWebSiteSchema({
+    name: settings.general?.name || site.name || 'CITC',
+    url: siteUrl,
+  });
+
   return (
     <html lang={site.defaultLocale || 'en'} suppressHydrationWarning>
       <head>
@@ -87,6 +106,16 @@ export default async function RootLayout({
               })();
             `,
           }}
+        />
+
+        {/* Structured Data: Organization & WebSite JSON-LD */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
         />
 
         {/* Google Fonts preload/stylesheet */}
@@ -155,6 +184,9 @@ export default async function RootLayout({
 
         {/* Lead Capture Popup Modal */}
         <LeadPopup />
+
+        {/* Analytics & Tracking Scripts (loaded after cookie consent) */}
+        <Analytics integrations={settings.integrations} />
       </body>
     </html>
   );

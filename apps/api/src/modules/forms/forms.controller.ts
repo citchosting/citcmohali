@@ -312,3 +312,4 @@ export class FormsController {
     return this.formsService.updateLeadPopupConfig(site.id, body);
   }
 }
+

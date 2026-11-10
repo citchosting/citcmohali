@@ -1,12 +1,47 @@
 // apps/web/src/app/services/[slug]/page.tsx
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { CitcRenderer } from '@citc/renderer';
 import { ChevronRight, CheckCircle2, HelpCircle, ArrowRight } from 'lucide-react';
+import { buildServiceSchema, buildBreadcrumbSchema } from '@citc/shared';
 
 interface ServiceDetailProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: ServiceDetailProps): Promise<Metadata> {
+  const { slug } = await params;
+  const headersList = await headers();
+  const host = headersList.get('host') || 'localhost';
+  const apiUrl = process.env.API_INTERNAL_URL || 'http://localhost:4000';
+
+  try {
+    const res = await fetch(`${apiUrl}/public/collections/services/${slug}?host=${host}`, {
+      headers: { 'X-Site-Host': host },
+      next: { revalidate: 3600 },
+    });
+    if (res.ok) {
+      const json = await res.json();
+      const service = json?.data?.service || json?.service;
+      if (service) {
+        return {
+          title: `${service.title} | CITC Enterprise Services`,
+          description: service.excerpt || `Enterprise ${service.title} consulting and digital engineering by CITC.`,
+          alternates: {
+            canonical: `https://${host}/services/${slug}`,
+          },
+        };
+      }
+    }
+  } catch {
+    // fallback
+  }
+
+  return {
+    title: 'Service | CITC',
+  };
 }
 
 export default async function ServiceDetailPage({ params }: ServiceDetailProps) {
@@ -47,8 +82,36 @@ export default async function ServiceDetailPage({ params }: ServiceDetailProps) 
 
   const { service, faqs } = data;
 
+  const baseUrl = `https://${host}`;
+  const serviceSchema = buildServiceSchema({
+    name: service.title,
+    description: service.excerpt,
+    providerName: 'CITC',
+    providerUrl: baseUrl,
+    url: `${baseUrl}/services/${slug}`,
+  });
+
+  const breadcrumbsSchema = buildBreadcrumbSchema(
+    [
+      { name: 'Home', url: '/' },
+      { name: 'Services', url: '/services' },
+      { name: service.title, url: `/services/${slug}` },
+    ],
+    baseUrl,
+  );
+
   return (
     <div className="py-12 sm:py-20 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+      {/* Schema.org Structured Data */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceSchema) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbsSchema) }}
+      />
+
       {/* Breadcrumbs */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-500">
         <Link href="/" className="hover:text-blue-600 transition-colors">Home</Link>

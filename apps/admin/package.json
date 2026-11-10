@@ -12,6 +12,9 @@
   },
   "dependencies": {
     "@citc/config": "workspace:*",
+    "@citc/shared": "workspace:*",
+    "@citc/theme": "workspace:*",
+    "@citc/ui": "workspace:*",
     "@tanstack/react-query": "^5.107.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.70.0",

@@ -1,16 +1,157 @@
 // apps/web/src/app/layout.tsx
-// Root layout — in later phases, this will inject theme CSS, fonts, etc.
+import React from 'react';
+import type { Metadata } from 'next';
+import { getSiteContext } from '@/lib/site-context';
+import { tokensToCss, getGoogleFontsUrl } from '@citc/theme';
+import { Topbar } from '@/components/layout/topbar';
+import { Header } from '@/components/layout/header';
+import { Footer } from '@/components/layout/footer';
+import { FloatingElements } from '@/components/layout/floating-elements';
+import { MaintenanceView } from '@/components/layout/maintenance';
+import './globals.css';
 
-export const metadata = {
-  title: 'CITC – The Hub of IT',
-  description: 'Professional IT services company',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const context = await getSiteContext();
+  const title = context.settings.general?.name || context.site.name || 'CITC – The Hub of IT';
+  const tagline = context.settings.general?.tagline || 'Leading IT Solutions & Cloud Architecture';
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return {
+    title: {
+      default: `${title} | ${tagline}`,
+      template: `%s | ${title}`,
+    },
+    description: tagline,
+  };
+}
+
+export default async function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const context = await getSiteContext();
+  const { site, theme, settings, menus } = context;
+
+  // If site is in maintenance mode, show maintenance view
+  if (site.maintenance) {
+    return (
+      <html lang={site.defaultLocale || 'en'}>
+        <body>
+          <MaintenanceView siteName={site.name} contact={settings.contact} />
+        </body>
+      </html>
+    );
+  }
+
+  // 1. Generate dynamic CSS variables from Theme Tokens
+  const themeCss = tokensToCss(theme.tokens, theme.customCss || undefined);
+
+  // 2. Resolve Google Fonts URL for heading and body font
+  const headingFont = theme.tokens.typography.headingFont.family;
+  const bodyFont = theme.tokens.typography.bodyFont.family;
+  const googleFontsUrl = getGoogleFontsUrl([headingFont, bodyFont]);
+
+  // 3. Variant attributes for body
+  const buttonShape = theme.tokens.buttons?.shape || 'rounded';
+  const cardStyle = theme.tokens.cards?.style || 'bordered';
+  const animationMode = theme.tokens.effects?.animations || 'subtle';
+
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang={site.defaultLocale || 'en'} suppressHydrationWarning>
+      <head>
+        {/* Anti-FOUC script: set data-theme from cookie or system preference before render */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                try {
+                  var mode = "${theme.tokens.mode || 'auto'}";
+                  if (mode === "dark-only") {
+                    document.documentElement.setAttribute("data-theme", "dark");
+                    return;
+                  }
+                  if (mode === "light-only") {
+                    document.documentElement.setAttribute("data-theme", "light");
+                    return;
+                  }
+                  var match = document.cookie.match(new RegExp('(^| )theme=([^;]+)'));
+                  if (match) {
+                    document.documentElement.setAttribute("data-theme", match[2]);
+                  } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.setAttribute("data-theme", "dark");
+                  } else {
+                    document.documentElement.setAttribute("data-theme", "light");
+                  }
+                } catch (e) {}
+              })();
+            `,
+          }}
+        />
+
+        {/* Google Fonts preload/stylesheet */}
+        {googleFontsUrl && (
+          <>
+            <link rel="preconnect" href="https://fonts.googleapis.com" />
+            <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+            <link rel="stylesheet" href={googleFontsUrl} />
+          </>
+        )}
+
+        {/* Dynamic theme tokens injected as CSS variables */}
+        <style
+          id="citc-theme-tokens"
+          dangerouslySetInnerHTML={{ __html: themeCss }}
+        />
+      </head>
+
+      <body
+        data-buttons={buttonShape}
+        data-cards={cardStyle}
+        data-animations={animationMode}
+        className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors"
+      >
+        {/* Skip to Content link for accessibility (WCAG AA) */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 z-50 px-4 py-2 bg-blue-600 text-white rounded-lg shadow-lg font-semibold text-xs"
+        >
+          Skip to content
+        </a>
+
+        {/* Topbar */}
+        <Topbar
+          settings={settings.topbar}
+          contact={settings.contact}
+          social={settings.social}
+        />
+
+        {/* Header / Navbar */}
+        <Header
+          siteName={settings.general?.name || site.name}
+          logoUrl={settings.general?.logoLightUrl}
+          menuItems={menus.header}
+          settings={settings.header}
+          contact={settings.contact}
+        />
+
+        {/* Main page content slot */}
+        <main id="main-content" className="flex-1 flex flex-col">
+          {children}
+        </main>
+
+        {/* Footer */}
+        <Footer
+          siteName={settings.general?.name || site.name}
+          logoUrl={settings.general?.logoLightUrl}
+          settings={settings.footer}
+          contact={settings.contact}
+          social={settings.social}
+          menus={menus}
+        />
+
+        {/* Floating Utilities (WhatsApp button, Back to Top, Cookie Consent) */}
+        <FloatingElements settings={settings.floating} />
+      </body>
     </html>
   );
 }
-

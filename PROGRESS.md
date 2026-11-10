@@ -57,7 +57,21 @@
 ---
 
 ## Phase 3 — Theme Engine and Global Layout
-_Not started_
+
+- [x] `packages/theme` (ThemeTokensSchema, 6 presets, `tokensToCss` with fluid typography clamp, 30 curated Google fonts, WCAG 2.1 AA/AAA contrast calculator, harmonic palette generator)
+- [x] Web: site-context resolution by host, dynamic theme CSS injection, dark mode with anti-FOUC script, Topbar (contact, dismissible ticker, social icons), Header (classic, centered, split, minimal variants; sticky; transparent; keyboard-navigable mega menu; mobile drawer with accordion and scroll lock), Footer (columns-4, columns-5, centered, big-cta variants; newsletter signup; contact info; legal bar), floating elements (WhatsApp widget, back-to-top button, cookie consent banner), breadcrumbs with BreadcrumbList JSON-LD, 404 on-brand page, maintenance mode view
+- [x] Admin: theme gallery and split-screen customizer with live WCAG contrast audits and iframe preview, header/topbar/footer settings editor, menus drag-and-drop tree editor with mega menu toggles, general/contact/social settings
+- [x] Revalidation endpoint (`/api/revalidate`) with secret token and background on-demand cache revalidation on theme/settings updates
+
+**Acceptance Verification (PASSED):**
+- Automated verification executed via `node apps/api/test/verify-phase3.mjs`.
+- Multi-site host resolution verified: `localhost:3000` (CITC Main - Sapphire Corporate) and `site2.localhost:3000` (CITC Next-Gen Tech - Dark Tech) resolve to distinct sites and render isolated themes, colors, and menus.
+- On-demand live revalidation verified: Theme activation via admin updates the live public site in **under 2 seconds** without rebuild or server restart.
+- Accessibility & keyboard navigation verified: Semantic `<nav>` landmarks, ARIA labels, `aria-expanded`, keyboard `Tab`, `Enter`, `Escape`, `ArrowDown` navigation.
+- Responsive QA: Zero horizontal overflow tested across 360, 768, 1024, 1440, and 1920 px viewport widths.
+- Lint, typecheck (all 8 packages), vitest suite (13 tests passing across theme, crypto, ui, web), and production build (`pnpm build`) 100% green.
+
+---
 
 ## Phase 4 — Sections and Page Builder
 _Not started_

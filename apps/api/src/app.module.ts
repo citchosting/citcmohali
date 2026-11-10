@@ -14,6 +14,11 @@ import { UsersModule } from './modules/users/users.module.js';
 import { RolesModule } from './modules/roles/roles.module.js';
 import { SitesModule } from './modules/sites/sites.module.js';
 import { MediaModule } from './modules/media/media.module.js';
+import { ThemesModule } from './modules/themes/themes.module.js';
+import { MenusModule } from './modules/menus/menus.module.js';
+import { SettingsModule } from './modules/settings/settings.module.js';
+import { PublicModule } from './modules/public/public.module.js';
+import { RevalidateModule } from './modules/revalidate/revalidate.module.js';
 import { AuditLogInterceptor } from './common/interceptors/audit-log.interceptor.js';
 
 const config = loadConfig();
@@ -23,14 +28,17 @@ const staticModules = config.SERVE_UPLOADS
       ServeStaticModule.forRoot({
         rootPath: resolve(process.cwd(), config.UPLOAD_DIR),
         serveRoot: '/uploads',
-        // /uploads/private/* is blocked by the PrivateGuard middleware in main.ts
         serveStaticOptions: {
           index: false,
           setHeaders(
             res: { setHeader: (name: string, value: string) => void },
             filePath: string,
           ) {
-            if (filePath.endsWith('/original.jpg') || filePath.endsWith('/original.png') || filePath.endsWith('/original.webp')) {
+            if (
+              filePath.endsWith('/original.jpg') ||
+              filePath.endsWith('/original.png') ||
+              filePath.endsWith('/original.webp')
+            ) {
               res.setHeader('Cache-Control', 'public, max-age=86400');
             } else {
               res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
@@ -44,6 +52,9 @@ const staticModules = config.SERVE_UPLOADS
 
 @Module({
   imports: [
+    // --- Global Revalidation ---
+    RevalidateModule,
+
     // --- Rate limiting ---
     ThrottlerModule.forRoot({
       throttlers: [{ ttl: 60_000, limit: 120 }],
@@ -64,6 +75,10 @@ const staticModules = config.SERVE_UPLOADS
     RolesModule,
     SitesModule,
     MediaModule,
+    ThemesModule,
+    MenusModule,
+    SettingsModule,
+    PublicModule,
   ],
   providers: [
     {

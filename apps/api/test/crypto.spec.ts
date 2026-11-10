@@ -21,3 +21,4 @@ describe('Crypto Utilities', () => {
     expect(hash1).toHaveLength(64); // sha256 hex
   });
 });
+

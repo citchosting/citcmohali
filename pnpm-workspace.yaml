@@ -9,6 +9,8 @@ allowBuilds:
   argon2: true
   esbuild: true
   prisma: true
+  sharp: true
+  msgpackr-extract: true
 
 onlyBuiltDependencies:
   - "@prisma/client"
@@ -16,4 +18,6 @@ onlyBuiltDependencies:
   - "@scarf/scarf"
   - "argon2"
   - esbuild
+  - msgpackr-extract
   - prisma
+  - sharp

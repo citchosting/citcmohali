@@ -22,8 +22,8 @@
     "db:seed": "cd packages/db && pnpm tsx prisma/seed.ts",
     "db:reset": "node -e \"if(process.env.NODE_ENV==='production'){console.error('REFUSED: db:reset cannot run in production');process.exit(1)}\" && cd packages/db && pnpm prisma migrate reset",
     "db:studio": "cd packages/db && pnpm prisma studio",
-    "media:regenerate": "cd apps/api && node dist/cli/media-regenerate.js",
-    "media:verify": "cd apps/api && node dist/cli/media-verify.js",
+    "media:regenerate": "node apps/api/dist/cli/media-regenerate.js",
+    "media:verify": "node apps/api/dist/cli/media-verify.js",
     "prod:local": "docker compose -f docker-compose.prod.yml --env-file .env.prodlocal up --build",
     "gen:secrets": "node scripts/gen-secrets.mjs"
   },

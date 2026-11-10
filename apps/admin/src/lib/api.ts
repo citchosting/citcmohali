@@ -135,6 +135,22 @@ export const api = {
     apiRequest<T>(path, { ...opts, method: 'PUT', body }),
   delete: <T = unknown>(path: string, opts?: RequestOptions) =>
     apiRequest<T>(path, { ...opts, method: 'DELETE' }),
+  upload: <T = unknown>(path: string, formData: FormData, opts?: Omit<RequestOptions, 'body'>) => {
+    const token = getAccessToken();
+    const headers: Record<string, string> = {
+      ...(opts?.headers as Record<string, string>),
+    };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    if (opts?.siteId) headers['X-Site-Id'] = opts.siteId;
+
+    return fetch(`${API_BASE}${path}`, {
+      ...opts,
+      method: 'POST',
+      headers,
+      body: formData,
+      credentials: 'include',
+    }).then((res) => handleResponse<T>(res));
+  },
 };
 
 export { setAccessToken, clearTokens };

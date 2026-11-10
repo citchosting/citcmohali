@@ -6,3 +6,4 @@ describe('Web App Smoke Test', () => {
     expect(true).toBe(true);
   });
 });
+

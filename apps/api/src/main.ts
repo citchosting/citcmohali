@@ -21,6 +21,11 @@ async function bootstrap() {
 
   app.use(cookieParser());
 
+  // Block /uploads/private/* at Express middleware level (belt-and-suspenders)
+  app.use('/uploads/private', (_req: unknown, res: { status: (c: number) => { end: () => void } }) => {
+    res.status(404).end();
+  });
+
   app.enableCors({
     origin: [
       config.APP_URL_ADMIN,

@@ -167,3 +167,4 @@ describe('Google Rich Results Schema Generators & Validators (Phase 7)', () => {
     expect(job.jobLocation.address.addressLocality).toBe('Mohali');
   });
 });
+

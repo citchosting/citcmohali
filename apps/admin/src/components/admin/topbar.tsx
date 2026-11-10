@@ -2,6 +2,7 @@
 // apps/admin/src/components/admin/topbar.tsx
 
 import { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/auth-context';
 import {
   Menu,
@@ -19,6 +20,7 @@ interface TopbarProps {
 }
 
 export function Topbar({ onToggleSidebar }: TopbarProps) {
+  const router = useRouter();
   const { user, activeSiteId, activeSite, setActiveSite, logout } = useAuth();
   const [siteDropdownOpen, setSiteDropdownOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
@@ -89,6 +91,7 @@ export function Topbar({ onToggleSidebar }: TopbarProps) {
                       onClick={() => {
                         setActiveSite(m.siteId);
                         setSiteDropdownOpen(false);
+                        router.refresh();
                       }}
                       className={cn(
                         'w-full flex items-center justify-between px-3 py-2 text-xs text-left transition-colors',

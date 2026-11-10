@@ -9,3 +9,4 @@ import { RedirectsController } from './redirects.controller.js';
   exports: [RedirectsService],
 })
 export class RedirectsModule {}
+

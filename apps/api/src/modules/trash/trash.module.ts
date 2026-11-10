@@ -1,0 +1,11 @@
+// apps/api/src/modules/trash/trash.module.ts
+import { Module } from '@nestjs/common';
+import { TrashController } from './trash.controller.js';
+import { TrashService } from './trash.service.js';
+
+@Module({
+  controllers: [TrashController],
+  providers: [TrashService],
+  exports: [TrashService],
+})
+export class TrashModule {}

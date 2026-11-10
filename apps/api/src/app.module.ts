@@ -23,6 +23,9 @@ import { MailModule } from './modules/mail/mail.module.js';
 import { FormsModule } from './modules/forms/forms.module.js';
 import { RedirectsModule } from './modules/redirects/redirects.module.js';
 import { SeoModule } from './modules/seo/seo.module.js';
+import { TrashModule } from './modules/trash/trash.module.js';
+import { AuditModule } from './modules/audit/audit.module.js';
+import { DashboardModule } from './modules/dashboard/dashboard.module.js';
 import { PublicModule } from './modules/public/public.module.js';
 import { RevalidateModule } from './modules/revalidate/revalidate.module.js';
 import { AuditLogInterceptor } from './common/interceptors/audit-log.interceptor.js';
@@ -90,6 +93,9 @@ const staticModules = config.SERVE_UPLOADS
     FormsModule,
     RedirectsModule,
     SeoModule,
+    TrashModule,
+    AuditModule,
+    DashboardModule,
     PublicModule,
   ],
   providers: [

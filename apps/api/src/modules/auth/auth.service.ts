@@ -4,6 +4,7 @@ import {
   Injectable,
   UnauthorizedException,
   BadRequestException,
+  NotFoundException,
 } from '@nestjs/common';
 import { SignJWT } from 'jose';
 import argon2 from 'argon2';
@@ -174,7 +175,28 @@ export class AuthService {
     const accessToken = await this.generateAccessToken(user.id, user.email);
     const refreshToken = await this.createRefreshToken(user.id, userAgent, ip);
 
-    // Fetch memberships and available sites
+    const userProfile = await this.getMe(user.id);
+
+    return {
+      accessToken,
+      refreshToken,
+      user: userProfile,
+    };
+  }
+
+  async getMe(userId: string) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        isSuperAdmin: true,
+        twoFactorEnabled: true,
+      },
+    });
+    if (!user) throw new NotFoundException('User not found');
+
     const memberships = await prisma.siteMembership.findMany({
       where: { userId: user.id },
       include: {
@@ -183,23 +205,40 @@ export class AuthService {
       },
     });
 
+    const userMemberships = memberships.map((m) => ({
+      siteId: m.siteId,
+      siteKey: m.site.key,
+      siteName: m.site.name,
+      roleName: m.role.name,
+      permissions: m.role.permissions,
+    }));
+
+    if (user.isSuperAdmin) {
+      const allSites = await prisma.site.findMany({
+        select: { id: true, key: true, name: true },
+        orderBy: { name: 'asc' },
+      });
+      const existingSiteIds = new Set(userMemberships.map((m) => m.siteId));
+      for (const s of allSites) {
+        if (!existingSiteIds.has(s.id)) {
+          userMemberships.push({
+            siteId: s.id,
+            siteKey: s.key,
+            siteName: s.name,
+            roleName: 'Super Administrator',
+            permissions: ['*'],
+          });
+        }
+      }
+    }
+
     return {
-      accessToken,
-      refreshToken,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        isSuperAdmin: user.isSuperAdmin,
-        twoFactorEnabled: user.twoFactorEnabled,
-        memberships: memberships.map((m) => ({
-          siteId: m.siteId,
-          siteKey: m.site.key,
-          siteName: m.site.name,
-          roleName: m.role.name,
-          permissions: m.role.permissions,
-        })),
-      },
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      isSuperAdmin: user.isSuperAdmin,
+      twoFactorEnabled: user.twoFactorEnabled,
+      memberships: userMemberships,
     };
   }
 

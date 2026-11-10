@@ -128,7 +128,8 @@ export class AuthController {
   @UseGuards(AuthGuard)
   @Get('me')
   async me(@CurrentUser() user: AuthUser) {
-    return { data: user };
+    const profile = await this.authService.getMe(user.id);
+    return { data: profile };
   }
 
   @UseGuards(AuthGuard)

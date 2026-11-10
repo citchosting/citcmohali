@@ -9,3 +9,4 @@ import { SeoController } from './seo.controller.js';
   exports: [SeoService],
 })
 export class SeoModule {}
+

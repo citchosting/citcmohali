@@ -45,6 +45,7 @@ interface AuthContextValue {
   login: (email: string, password: string, totp?: string) => Promise<LoginResponse>;
   logout: () => Promise<void>;
   setActiveSite: (siteId: string) => void;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -53,6 +54,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [activeSiteId, setActiveSiteId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  const refreshUser = useCallback(async () => {
+    try {
+      const me = await api.get<AuthUser>('/admin/auth/me');
+      setUser(me);
+      if (me.memberships && me.memberships.length > 0) {
+        const savedSite = localStorage.getItem('citc_active_site');
+        if (savedSite && me.memberships.some((m) => m.siteId === savedSite)) {
+          setActiveSiteId(savedSite);
+        } else if (!activeSiteId && me.memberships[0]) {
+          setActiveSiteId(me.memberships[0].siteId);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, [activeSiteId]);
 
   // On mount, try to restore session via refresh token cookie
   useEffect(() => {
@@ -67,10 +85,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Fetch current user profile
         const me = await api.get<AuthUser>('/admin/auth/me');
         setUser(me);
-        // Default to first membership site or null for super admin
+        // Default to first membership site or saved site
         const savedSite = localStorage.getItem('citc_active_site');
-        const firstMembership = me.memberships[0];
-        if (savedSite && me.memberships.some((m) => m.siteId === savedSite)) {
+        const firstMembership = me.memberships?.[0];
+        if (savedSite && me.memberships?.some((m) => m.siteId === savedSite)) {
           setActiveSiteId(savedSite);
         } else if (firstMembership) {
           setActiveSiteId(firstMembership.siteId);
@@ -128,8 +146,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ user, activeSiteId, activeSite, isLoading, login, logout, setActiveSite }),
-    [user, activeSiteId, activeSite, isLoading, login, logout, setActiveSite],
+    () => ({ user, activeSiteId, activeSite, isLoading, login, logout, setActiveSite, refreshUser }),
+    [user, activeSiteId, activeSite, isLoading, login, logout, setActiveSite, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

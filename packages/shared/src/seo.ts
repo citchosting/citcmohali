@@ -492,3 +492,4 @@ export function buildJobPostingSchema(data: {
     },
   };
 }
+

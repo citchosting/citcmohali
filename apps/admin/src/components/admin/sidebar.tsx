@@ -33,6 +33,7 @@ import {
   Settings,
   ShieldCheck,
   History,
+  Trash2,
   Globe2,
   Server,
   ChevronDown,
@@ -113,6 +114,7 @@ const NAV_GROUPS: NavGroup[] = [
       { title: 'Users', href: '/users', icon: Users, superAdminOnly: true },
       { title: 'Roles & Perms', href: '/roles', icon: ShieldCheck, superAdminOnly: true },
       { title: 'Audit Log', href: '/audit', icon: History },
+      { title: 'Trash', href: '/trash', icon: Trash2 },
     ],
   },
   {

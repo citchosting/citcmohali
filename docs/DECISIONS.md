@@ -7,3 +7,7 @@ Format: `YYYY-MM-DD — Decision — Reason`
 - 2026-11-10 — PostgreSQL 17 in Docker both locally and in production, with Prisma migrations only. — Avoids differences between environments.
 - 2026-11-10 — English at launch. The data model has `locale` fields so it is i18n-ready. — Future multilingual support without schema rewrites.
 - 2026-11-10 — Local Docker Compose maps Postgres to host port 5433:5432 and DATABASE_URL in .env uses 5433. — Prevents collisions with any pre-existing native PostgreSQL service on host port 5432, while production keeps internal 5432.
+
+- 2026-11-10 — Multi-site cloner deeply copies site settings, menus, and content (pages, services, projects, posts, FAQs, forms) and attaches a new primary domain and chosen theme preset in one atomic flow. — Enables creating and deploying dedicated localized or branded sites without manual re-entry or code modifications.
+- 2026-11-10 — SuperAdmin accounts automatically inherit site-switching privileges across all created/cloned sites in the system. — Guarantees super administrators can instantly manage and preview any new site without requiring manual membership provisioning.
+- 2026-11-10 — Caddy on-demand TLS ask endpoint (`/internal/tls-ask?domain=...`) queries the `Domain` table directly and returns HTTP 200 for mapped hosts and 404 for unmapped hosts. — Implements Caddy's dynamic SSL issuance securely without maintaining static configuration files.

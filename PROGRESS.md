@@ -175,7 +175,34 @@
   - [x] Quality gates: typecheck, tests, lint, build (all 12 packages/apps green). Verified with `verify-phase7.mjs`.
 
 ## Phase 8 — Multi-site Management, Users and System
-_Not started_
+
+- [x] Sites & Domains Management in `apps/api`:
+  - [x] `GET /admin/sites`, `POST /admin/sites`, `PUT /admin/sites/:id`, `DELETE /admin/sites/:id`
+  - [x] Domains CRUD: `POST /admin/sites/:id/domains`, `DELETE /admin/sites/:id/domains/:domainId`, `PATCH /admin/sites/:id/domains/:domainId/primary`
+  - [x] Site Cloner: `POST /admin/sites/:id/clone` (deep copies theme, settings, menus, pages and collections, assigns new domain)
+  - [x] Caddy on-demand TLS ask endpoint: `GET /internal/tls-ask?domain=`
+- [x] Users & Roles Management in `apps/api`:
+  - [x] `POST /admin/users` (create/invite with site membership & role), `PUT /admin/users/:id`, `PATCH /admin/users/:id/active`, `PATCH /admin/users/:id/toggle-active`
+  - [x] Roles & Permissions: `GET /admin/roles`, `PATCH /admin/roles/:id` (custom permissions matrix editor, protecting system roles from deletion/mutation)
+- [x] Trash & System Modules in `apps/api`:
+  - [x] `GET /admin/trash`, `POST /admin/trash/:type/:id/restore`, `DELETE /admin/trash/:type/:id/purge`, `DELETE /admin/trash/empty`
+  - [x] Audit Log API: `GET /admin/audit` (paginated, filterable by entityType, user, action, date)
+  - [x] Dashboard KPI summary: `GET /admin/dashboard`, `GET /admin/dashboard/summary` (leads, applications, content counts, 14-day trend, recent submissions & activity)
+  - [x] System Health: `GET /admin/system/health` (PostgreSQL latency, Redis ping latency, NVMe storage usage, process uptime, Node memory)
+- [x] Admin UI Screens in `apps/admin`:
+  - [x] Dashboard (`/`): KPI cards, 14-day leads sparkline/trend, recent submissions, activity log, SEO health score, quick action launchpad
+  - [x] Sites & Domains (`/sites`): Site cards, domain manager modal, primary domain promotion, "Clone Site" modal with preset theme picker and content cloning
+  - [x] Header Site Switcher: Interactive dropdown in admin topbar switching active site context and router refresh
+  - [x] Users (`/users`): Staff list, global Super Admin badge, site membership tags, invite/create user modal, active/inactive toggle, account deletion
+  - [x] Roles & Permissions (`/roles`): Interactive matrix editor across 14 resources and 5 action verbs, protecting built-in system roles
+  - [x] Audit Log (`/audit`): Filterable audit log with search, resource/action filters, and JSON diff modal
+  - [x] Trash (`/trash`): Centralized trash manager with type filtering, restore and permanent purge actions
+  - [x] System Health (`/health`): Connection health for Postgres, Redis, local NVMe upload directory, and Node memory diagnostics
+- [x] Acceptance verification:
+  - [x] Cloning "CITC Main" into "CITC Enterprise Demo 3", mapping `site3.localhost`, and switching to a preset theme creates a fully operational third site in seconds without code changes.
+  - [x] Caddy TLS ask endpoint `GET /internal/tls-ask?domain=` returns 200 for mapped domains and 404 for unmapped domains.
+  - [x] All 10 verification steps in `apps/api/test/verify-phase8.mjs` pass cleanly.
+  - [x] Quality gates: `pnpm typecheck` (10/10 packages), `pnpm test` (12/12 suites), `pnpm lint` (0 errors), `pnpm build` (9/9 targets built cleanly).
 
 ## Phase 9 — Seed Content Polish and Responsive QA
 _Not started_

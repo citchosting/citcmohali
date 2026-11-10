@@ -57,7 +57,7 @@ async function handleResponse<T>(res: Response): Promise<T> {
   );
 }
 
-async function refreshAccessToken(): Promise<string | null> {
+export async function refreshAccessToken(): Promise<string | null> {
   try {
     const res = await fetch(`${API_BASE}/admin/auth/refresh`, {
       method: 'POST',
@@ -99,8 +99,8 @@ export async function apiRequest<T = unknown>(
     credentials: 'include',
   });
 
-  // Silent refresh on 401
-  if (res.status === 401) {
+  // Silent refresh on 401 (skip for auth endpoints to prevent loops)
+  if (res.status === 401 && !path.startsWith('/admin/auth/')) {
     const newToken = await refreshAccessToken();
     if (newToken) {
       headers['Authorization'] = `Bearer ${newToken}`;
@@ -112,9 +112,9 @@ export async function apiRequest<T = unknown>(
       });
       return handleResponse<T>(retryRes);
     }
-    // Refresh failed — clear tokens and redirect to login
+    // Refresh failed — clear tokens and redirect to login only if not already on /login
     clearTokens();
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
       window.location.href = '/login';
     }
     throw new ApiError(401, 'SESSION_EXPIRED', 'Session expired. Please log in again.');

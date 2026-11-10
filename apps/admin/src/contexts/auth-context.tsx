@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { api, setAccessToken, clearTokens } from '@/lib/api';
+import { api, setAccessToken, clearTokens, refreshAccessToken } from '@/lib/api';
 
 export interface SiteMembership {
   siteId: string;
@@ -76,22 +76,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const data = await api.post<{ accessToken: string; user?: AuthUser }>(
-          '/admin/auth/refresh',
-        );
-        if (data.accessToken) {
-          setAccessToken(data.accessToken);
-        }
-        // Fetch current user profile
-        const me = await api.get<AuthUser>('/admin/auth/me');
-        setUser(me);
-        // Default to first membership site or saved site
-        const savedSite = localStorage.getItem('citc_active_site');
-        const firstMembership = me.memberships?.[0];
-        if (savedSite && me.memberships?.some((m) => m.siteId === savedSite)) {
-          setActiveSiteId(savedSite);
-        } else if (firstMembership) {
-          setActiveSiteId(firstMembership.siteId);
+        const token = await refreshAccessToken();
+        if (token) {
+          // Fetch current user profile
+          const me = await api.get<AuthUser>('/admin/auth/me');
+          setUser(me);
+          // Default to first membership site or saved site
+          const savedSite = localStorage.getItem('citc_active_site');
+          const firstMembership = me.memberships?.[0];
+          if (savedSite && me.memberships?.some((m) => m.siteId === savedSite)) {
+            setActiveSiteId(savedSite);
+          } else if (firstMembership) {
+            setActiveSiteId(firstMembership.siteId);
+          }
         }
       } catch {
         // No valid session

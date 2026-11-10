@@ -26,12 +26,12 @@ export function SectionHeading({
         </div>
       )}
       {heading.title && (
-        <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--color-text,#0f172a)] mb-4">
+        <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--color-text,var(--color-foreground,#0f172a))] mb-4">
           {heading.title}
         </h2>
       )}
       {heading.subtitle && (
-        <p className="text-sm sm:text-base text-[var(--color-text-muted,#64748b)] leading-relaxed">
+        <p className="text-sm sm:text-base text-[var(--color-text-muted,var(--color-muted-foreground,#64748b))] leading-relaxed">
           {heading.subtitle}
         </p>
       )}
@@ -84,7 +84,12 @@ export function SectionWrapper({ settings, children }: SectionWrapperProps) {
 
   if (bg) {
     if (bg.type === 'color' && bg.colorToken) {
-      bgClass = `bg-[${bg.colorToken}]`;
+      if (bg.colorToken.startsWith('#') || bg.colorToken.startsWith('rgb')) {
+        bgStyle.backgroundColor = bg.colorToken;
+        bgClass = '';
+      } else {
+        bgClass = `bg-[var(--color-${bg.colorToken},var(--color-background,#ffffff))]`;
+      }
     } else if (bg.type === 'gradient') {
       bgClass = 'bg-gradient-to-br from-[var(--color-surface,#f8fafc)] via-[var(--color-background,#ffffff)] to-[var(--color-surface-alt,#f1f5f9)]';
     } else if (bg.type === 'image' && bg.imageUrl) {

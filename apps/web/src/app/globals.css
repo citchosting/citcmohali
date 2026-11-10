@@ -1,6 +1,8 @@
 /* apps/web/src/app/globals.css */
 @import 'tailwindcss';
 
+@variant dark (&:where(.dark, [data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
   --color-primary: var(--color-primary);
   --color-primary-foreground: var(--color-primary-foreground);
@@ -19,6 +21,11 @@
   --color-warning: var(--color-warning);
   --color-danger: var(--color-danger);
   --color-info: var(--color-info);
+  --color-text: var(--color-foreground);
+  --color-text-muted: var(--color-muted-foreground);
+  --color-primary-contrast: var(--color-primary-foreground);
+  --color-primary-subtle: var(--color-surface-alt);
+  --color-surface-hover: var(--color-surface-alt);
 
   --font-heading: var(--font-heading);
   --font-body: var(--font-body);
@@ -28,6 +35,8 @@
   --radius-lg: var(--radius-lg);
   --radius-xl: var(--radius-xl);
   --radius-full: var(--radius-full);
+  --radius-card: var(--radius-card);
+  --radius-button: var(--radius-button);
 
   --shadow-card: var(--shadow-card);
 }
@@ -45,6 +54,8 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background-color: var(--color-background);
+  color: var(--color-foreground);
 }
 
 h1, h2, h3, h4, h5, h6 {

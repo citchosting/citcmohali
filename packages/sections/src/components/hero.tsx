@@ -20,6 +20,9 @@ export function HeroSection({ section }: { section: SectionInstance<HeroContent>
   const isCentered = variant === 'centered';
   const isSplitRight = variant === 'split-right';
 
+  const primaryCta = content.primaryCta || (content as any).ctaPrimary;
+  const secondaryCta = content.secondaryCta || (content as any).ctaSecondary;
+
   const parts = content.highlightWord && content.title
     ? content.title.split(content.highlightWord)
     : [content.title || 'Architecting High-Impact Digital Platforms'];
@@ -38,12 +41,12 @@ export function HeroSection({ section }: { section: SectionInstance<HeroContent>
         {/* Text Content Column */}
         <div className={`space-y-6 ${isCentered ? 'w-full' : 'lg:w-1/2'}`}>
           {content.eyebrow && (
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-[var(--color-primary-subtle,#eff6ff)] text-[var(--color-primary,#2563eb)] border border-[var(--color-primary-subtle,#dbeafe)]">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-[var(--color-primary-subtle,var(--color-surface-alt,#eff6ff))] text-[var(--color-primary,#2563eb)] border border-[var(--color-border,#dbeafe)]">
               <span>{content.eyebrow}</span>
             </div>
           )}
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[var(--color-text,#0f172a)] leading-[1.12]">
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[var(--color-text,var(--color-foreground,#0f172a))] leading-[1.12]">
             {parts[0]}
             {content.highlightWord && (
               <span className="text-[var(--color-primary,#2563eb)] bg-gradient-to-r from-[var(--color-primary,#2563eb)] to-[var(--color-accent,#06b6d4)] bg-clip-text text-transparent">
@@ -54,34 +57,34 @@ export function HeroSection({ section }: { section: SectionInstance<HeroContent>
           </h1>
 
           {content.subtitle && (
-            <p className="text-base sm:text-lg text-[var(--color-text-muted,#64748b)] max-w-xl leading-relaxed">
+            <p className="text-base sm:text-lg text-[var(--color-text-muted,var(--color-muted-foreground,#64748b))] max-w-xl leading-relaxed">
               {content.subtitle}
             </p>
           )}
 
           {/* Action CTAs */}
-          {(content.primaryCta || content.secondaryCta) && (
+          {(primaryCta || secondaryCta) && (
             <div
               className={`flex flex-col sm:flex-row items-center gap-4 pt-2 ${
                 isCentered ? 'justify-center' : ''
               }`}
             >
-              {content.primaryCta && (
+              {primaryCta && (
                 <a
-                  href={content.primaryCta.url || '/contact'}
-                  target={content.primaryCta.target || '_self'}
+                  href={primaryCta.url || '/contact'}
+                  target={primaryCta.target || '_self'}
                   className="w-full sm:w-auto px-7 py-3.5 rounded-[var(--radius-button,8px)] font-semibold text-sm bg-[var(--color-primary,#2563eb)] text-[var(--color-primary-contrast,#ffffff)] shadow-[var(--shadow-md)] hover:opacity-95 transition-all text-center"
                 >
-                  {content.primaryCta.label || 'Get in Touch'}
+                  {primaryCta.label || 'Get in Touch'}
                 </a>
               )}
-              {content.secondaryCta && (
+              {secondaryCta && (
                 <a
-                  href={content.secondaryCta.url || '/services'}
-                  target={content.secondaryCta.target || '_self'}
-                  className="w-full sm:w-auto px-7 py-3.5 rounded-[var(--radius-button,8px)] font-semibold text-sm bg-[var(--color-surface,#f8fafc)] text-[var(--color-text,#0f172a)] border border-[var(--color-border,#e2e8f0)] hover:bg-[var(--color-surface-hover,#f1f5f9)] transition-all text-center"
+                  href={secondaryCta.url || '/services'}
+                  target={secondaryCta.target || '_self'}
+                  className="w-full sm:w-auto px-7 py-3.5 rounded-[var(--radius-button,8px)] font-semibold text-sm bg-[var(--color-surface,#f8fafc)] text-[var(--color-text,var(--color-foreground,#0f172a))] border border-[var(--color-border,#e2e8f0)] hover:bg-[var(--color-surface-hover,var(--color-surface-alt,#f1f5f9))] transition-all text-center"
                 >
-                  {content.secondaryCta.label || 'Explore Capabilities'}
+                  {secondaryCta.label || 'Explore Capabilities'}
                 </a>
               )}
             </div>

@@ -79,28 +79,36 @@ export default async function RootLayout({
   return (
     <html lang={site.defaultLocale || 'en'} suppressHydrationWarning>
       <head>
-        {/* Anti-FOUC script: set data-theme from cookie or system preference before render */}
+        {/* Anti-FOUC script: set data-theme and dark class from cookie or system preference before render */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
                 try {
                   var mode = "${theme.tokens.mode || 'auto'}";
+                  function applyTheme(t) {
+                    document.documentElement.setAttribute("data-theme", t);
+                    if (t === "dark") {
+                      document.documentElement.classList.add("dark");
+                    } else {
+                      document.documentElement.classList.remove("dark");
+                    }
+                  }
                   if (mode === "dark-only") {
-                    document.documentElement.setAttribute("data-theme", "dark");
+                    applyTheme("dark");
                     return;
                   }
                   if (mode === "light-only") {
-                    document.documentElement.setAttribute("data-theme", "light");
+                    applyTheme("light");
                     return;
                   }
                   var match = document.cookie.match(new RegExp('(^| )theme=([^;]+)'));
                   if (match) {
-                    document.documentElement.setAttribute("data-theme", match[2]);
+                    applyTheme(match[2]);
                   } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                    document.documentElement.setAttribute("data-theme", "dark");
+                    applyTheme("dark");
                   } else {
-                    document.documentElement.setAttribute("data-theme", "light");
+                    applyTheme("light");
                   }
                 } catch (e) {}
               })();
@@ -138,7 +146,7 @@ export default async function RootLayout({
         data-buttons={buttonShape}
         data-cards={cardStyle}
         data-animations={animationMode}
-        className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors"
+        className="min-h-screen flex flex-col bg-[var(--color-background)] text-[var(--color-foreground)] transition-colors"
       >
         {/* Skip to Content link for accessibility (WCAG AA) */}
         <a

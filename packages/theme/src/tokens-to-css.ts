@@ -23,6 +23,14 @@ function paletteToCssVars(palette: ColorPalette): string {
     `--color-hero-overlay: ${palette.heroOverlay};`,
     `--gradient-from: ${palette.gradientFrom};`,
     `--gradient-to: ${palette.gradientTo};`,
+
+    /* Essential Component & UI Aliases */
+    `--color-text: ${palette.foreground};`,
+    `--color-text-muted: ${palette.mutedForeground};`,
+    `--color-text-heading: ${palette.foreground};`,
+    `--color-primary-contrast: ${palette.primaryForeground};`,
+    `--color-primary-subtle: ${palette.surfaceAlt};`,
+    `--color-surface-hover: ${palette.surfaceAlt};`,
   ];
 
   if (palette.gradientVia) {
@@ -88,11 +96,11 @@ export function tokensToCss(tokens: ThemeTokens, customCss?: string): string {
   /* Typography */
   --font-heading: ${headingFamily};
   --font-body: ${bodyFamily};
-  --font-size-base: ${tokens.typography.baseSize}px;
-  --font-scale-ratio: ${tokens.typography.scaleRatio};
-  --heading-weight: ${tokens.typography.headingWeight};
-  --heading-letter-spacing: ${tokens.typography.headingLetterSpacing};
-  --body-line-height: ${tokens.typography.bodyLineHeight};
+  --font-size-base: ${tokens.typography?.baseSize ?? 16}px;
+  --font-scale-ratio: ${tokens.typography?.scaleRatio ?? 1.25};
+  --heading-weight: ${tokens.typography?.headingWeight ?? 700};
+  --heading-letter-spacing: ${tokens.typography?.headingLetterSpacing ?? '-0.02em'};
+  --body-line-height: ${tokens.typography?.bodyLineHeight ?? 1.6};
 
   /* Fluid Typography Scale */
   --text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.8125rem);
@@ -111,6 +119,8 @@ export function tokensToCss(tokens: ThemeTokens, customCss?: string): string {
   --radius-lg: ${tokens.radius.lg};
   --radius-xl: ${tokens.radius.xl};
   --radius-full: ${tokens.radius.full};
+  --radius-card: ${tokens.radius?.lg ?? tokens.radius?.md ?? '12px'};
+  --radius-button: ${tokens.radius?.md ?? '8px'};
 
   /* Shadows */
   ${generateShadows(tokens.shadow)}

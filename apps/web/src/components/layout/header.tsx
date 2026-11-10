@@ -120,6 +120,11 @@ export function Header({
     setIsDarkMode(next);
     const themeStr = next ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', themeStr);
+    if (next) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
     document.cookie = `theme=${themeStr}; path=/; max-age=31536000; SameSite=Lax`;
   };
 
@@ -135,7 +140,7 @@ export function Header({
       } ${
         isTransparent
           ? 'bg-transparent text-white'
-          : 'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 text-slate-900 dark:text-white shadow-xs'
+          : 'bg-[var(--color-surface)]/95 backdrop-blur-md border-b border-[var(--color-border)] text-[var(--color-foreground)] shadow-xs'
       }`}
     >
       <div className="container-custom">

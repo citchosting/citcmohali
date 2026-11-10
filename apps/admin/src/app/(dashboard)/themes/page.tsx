@@ -64,15 +64,28 @@ export default function ThemesPage() {
     if (!siteId) return;
     setLoading(true);
     try {
-      const res = await apiRequest<{ themes: ThemeRecord[]; activeThemeId: string | null }>(
+      const res = await apiRequest<ThemeRecord[] | { themes: ThemeRecord[]; activeThemeId?: string | null }>(
         '/admin/themes',
         { siteId },
       );
-      setThemes(res.themes);
-      setActiveThemeId(res.activeThemeId);
+      const themeList: ThemeRecord[] = Array.isArray(res)
+        ? res
+        : (res && typeof res === 'object' && 'themes' in res && Array.isArray((res as any).themes))
+        ? (res as any).themes
+        : [];
+
+      setThemes(themeList);
+
+      const active = themeList.find((t) => t.isActive);
+      if (active) {
+        setActiveThemeId(active.id);
+      } else if (res && !Array.isArray(res) && (res as any).activeThemeId) {
+        setActiveThemeId((res as any).activeThemeId);
+      }
     } catch (err: unknown) {
       const msg = err instanceof ApiError ? err.message : 'Failed to load themes';
       setError(msg);
+      setThemes([]);
     } finally {
       setLoading(false);
     }
@@ -339,7 +352,7 @@ export default function ThemesPage() {
                     Live Active Theme
                   </div>
                   <div className="text-base font-bold text-slate-900">
-                    {themes.find((t) => t.id === activeThemeId)?.name || 'Default Sapphire'}
+                    {(themes || []).find((t) => t.id === activeThemeId)?.name || 'Default Sapphire'}
                   </div>
                 </div>
               </div>
@@ -359,9 +372,9 @@ export default function ThemesPage() {
 
           {/* Grid of Themes */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {themes.map((theme) => {
+            {(themes || []).map((theme) => {
               const isActive = theme.id === activeThemeId;
-              const lightColors = theme.tokens.colors?.light;
+              const lightColors = theme.tokens?.colors?.light;
 
               return (
                 <div
@@ -423,7 +436,7 @@ export default function ThemesPage() {
                     </div>
 
                     <div className="text-[11px] font-mono text-slate-500">
-                      {theme.tokens.typography?.headingFont?.family || 'Inter'}
+                      {theme.tokens?.typography?.headingFont?.family || 'Inter'}
                     </div>
                   </div>
 
@@ -432,17 +445,17 @@ export default function ThemesPage() {
                     <div className="flex justify-between">
                       <span className="text-slate-400">Typography:</span>
                       <span className="font-medium text-slate-800">
-                        {theme.tokens.typography?.headingFont?.family} / {theme.tokens.typography?.bodyFont?.family}
+                        {theme.tokens?.typography?.headingFont?.family} / {theme.tokens?.typography?.bodyFont?.family}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-400">Card Radius:</span>
-                      <span className="font-medium text-slate-800">{theme.tokens.radius?.md || '8px'}</span>
+                      <span className="font-medium text-slate-800">{theme.tokens?.radius?.md || '8px'}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-slate-400">Buttons:</span>
                       <span className="font-medium text-slate-800 uppercase text-[10px]">
-                        {theme.tokens.buttons?.style || 'solid'}
+                        {theme.tokens?.buttons?.style || 'solid'}
                       </span>
                     </div>
                   </div>

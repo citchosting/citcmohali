@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { api, setAccessToken, clearTokens, refreshAccessToken } from '@/lib/api';
+import { api, getAccessToken, setAccessToken, clearTokens, refreshAccessToken } from '@/lib/api';
 
 export interface SiteMembership {
   siteId: string;
@@ -72,16 +72,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [activeSiteId]);
 
-  // On mount, try to restore session via refresh token cookie
+  // On mount, try to restore session from existing token or refresh cookie
   useEffect(() => {
     (async () => {
       try {
-        const token = await refreshAccessToken();
-        if (token) {
-          // Fetch current user profile
-          const me = await api.get<AuthUser>('/admin/auth/me');
+        let me: AuthUser | null = null;
+        const existingToken = getAccessToken();
+
+        // 1. If we have a stored access token, try /admin/auth/me directly
+        if (existingToken) {
+          try {
+            me = await api.get<AuthUser>('/admin/auth/me');
+          } catch {
+            // Access token might be expired, fall through to refresh
+          }
+        }
+
+        // 2. If access token was missing or expired, attempt silent refresh
+        if (!me) {
+          const newToken = await refreshAccessToken();
+          if (newToken) {
+            try {
+              me = await api.get<AuthUser>('/admin/auth/me');
+            } catch {
+              // Refresh succeeded but me failed
+            }
+          }
+        }
+
+        // 3. If authenticated, set user and active site
+        if (me) {
           setUser(me);
-          // Default to first membership site or saved site
           const savedSite = localStorage.getItem('citc_active_site');
           const firstMembership = me.memberships?.[0];
           if (savedSite && me.memberships?.some((m) => m.siteId === savedSite)) {
@@ -89,9 +110,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           } else if (firstMembership) {
             setActiveSiteId(firstMembership.siteId);
           }
+        } else {
+          clearTokens();
+          setUser(null);
         }
       } catch {
-        // No valid session
+        clearTokens();
+        setUser(null);
       } finally {
         setIsLoading(false);
       }

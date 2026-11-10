@@ -19,16 +19,24 @@ export class ApiError extends Error {
   }
 }
 
-function getAccessToken(): string | null {
+export function getAccessToken(): string | null {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem('citc_access_token');
+  const token = localStorage.getItem('citc_access_token');
+  if (!token || token === 'undefined' || token === 'null') return null;
+  return token;
 }
 
-function setAccessToken(token: string): void {
-  localStorage.setItem('citc_access_token', token);
+export function setAccessToken(token: string): void {
+  if (typeof window === 'undefined') return;
+  if (!token || token === 'undefined' || token === 'null') {
+    localStorage.removeItem('citc_access_token');
+  } else {
+    localStorage.setItem('citc_access_token', token);
+  }
 }
 
-function clearTokens(): void {
+export function clearTokens(): void {
+  if (typeof window === 'undefined') return;
   localStorage.removeItem('citc_access_token');
 }
 
@@ -64,9 +72,17 @@ export async function refreshAccessToken(): Promise<string | null> {
       credentials: 'include', // sends the httpOnly refresh cookie
     });
     if (!res.ok) return null;
-    const data = (await res.json()) as { accessToken: string };
-    setAccessToken(data.accessToken);
-    return data.accessToken;
+    const json = await res.json();
+    const token =
+      (json && typeof json === 'object' && 'data' in json && (json.data as any)?.accessToken) ||
+      (json as any)?.accessToken ||
+      null;
+
+    if (token && typeof token === 'string' && token !== 'undefined') {
+      setAccessToken(token);
+      return token;
+    }
+    return null;
   } catch {
     return null;
   }
@@ -153,5 +169,4 @@ export const api = {
   },
 };
 
-export { setAccessToken, clearTokens };
 

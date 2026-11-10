@@ -91,7 +91,26 @@
 - Lint (0 errors, 0 warnings across 11 packages), typecheck (9/9 packages pass), vitest suite (18 unit tests passing across all packages), and production build (`pnpm build`) 100% green.
 
 ## Phase 5 — Content Editor and Collections
-_Not started_
+
+- [x] `packages/renderer`: TipTap JSON → React renderer, supporting all 24 node types and marks from 07 §2 (paragraphs, H2-H4 with auto-anchors, lists, task lists, blockquotes with citations, code blocks, tables with responsive wrapper, images with alignments/sizes/captions, callouts, accordions, TLDR key takeaways box, CTA boxes, HTML embeds), utility helpers (`extractPlainText`, `extractTOC`, `calculateReadingTime`, `extractMediaUsage`, `sanitizeHtml`)
+- [x] `apps/admin` editor: `CitcEditor` with full formatting toolbar, slash command prompts, heading hierarchy warnings (warns if H4 follows H2 without H3), reading time & word count badges, and paste cleanup utility stripping Google Docs & Word inline styles, font families, arbitrary font-sizes, and empty tags
+- [x] Backend Collections CRUD API in `apps/api`: REST endpoints for services, industries, projects, posts, categories, tags, team members, testimonials, faqs, technologies, pricing plans, locations, and jobs with multi-tenant site-scoping, search, status filters, duplicate endpoints, and public consumer endpoints (`/public/collections/*`, `/public/search`) with on-demand tag revalidation
+- [x] Admin collection management screens in `apps/admin`: full tables with search, filter, status toggles, deletion, duplication, and modals/drawers featuring `<CitcEditor />` for all rich content
+- [x] Public collection routes in `apps/web`: `/services`, `/services/[slug]`, `/portfolio`, `/portfolio/[slug]`, `/blog`, `/blog/[slug]`, `/careers`, `/careers/[slug]`, `/industries/[slug]`, `/search`, and `/feed.xml` RSS 2.0 feed
+- [x] Vitest test suites for `@citc/renderer` (7 tests) and `@citc/admin` paste cleanup (3 tests)
+
+**Acceptance Verification (PASSED):**
+- Automated verification executed via `node apps/api/test/verify-phase5.mjs`.
+- Pasted Google Docs HTML cleanup verified: stripped arbitrary fonts, inline colors, margins, and empty paragraph tags while preserving semantic tags (H2-H4, lists, bold, italics, tables, links).
+- TipTap JSON content editor and React renderer verified: rich structured bodies stored safely in DB and rendered to accessible HTML without dangerous unescaped HTML injection.
+- Services CRUD and duplication verified: created service with structured TipTap content, verified public detail endpoint `/public/collections/services/:slug`, and duplicated service to a draft copy with unique slug.
+- Blog post management verified: created post with TipTap body and TOC headings, verified public detail `/public/collections/posts/:slug` resolving post, reading time, author, and related posts.
+- Case study / portfolio project verified: created project with structured Challenge, Solution, and Results TipTap schemas, verified public detail `/public/collections/projects/:slug` rendering metrics (+400% throughput, <12ms latency, $2.4M savings) and case study narrative.
+- Job opening / careers verified: created job opening with TipTap description, verified public detail `/public/collections/jobs/:slug`.
+- Public search across multiple collections verified: query `/public/search?q=DevOps` successfully returned matched results from services, posts, and projects.
+- Public routes rendering verified (HTTP 200 OK): `/services`, `/services/:slug`, `/portfolio`, `/portfolio/:slug`, `/blog`, `/blog/:slug`, `/careers`, `/careers/:slug`, `/search?q=Cloud`, `/feed.xml`.
+- RSS feed verified: `/feed.xml` output verified as valid XML with `<rss version="2.0">`, `<channel>`, and published blog items.
+- Lint (0 errors, 0 warnings across all 12 packages), typecheck (10/10 packages pass), vitest suite (28 unit tests passing across all packages), and production build (`pnpm build`) 100% green.
 
 ## Phase 6 — Forms, Leads and Careers
 _Not started_

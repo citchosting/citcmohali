@@ -38,3 +38,4 @@ export function cleanPastedHtml(html: string): string {
 
   return cleaned.trim();
 }
+

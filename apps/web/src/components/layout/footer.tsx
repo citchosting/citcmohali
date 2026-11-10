@@ -62,9 +62,19 @@ export function Footer({
   const variant = settings?.variant || 'columns-4';
   const showBigCta = variant === 'big-cta';
 
-  const handleNewsletterSubmit = (e: React.FormEvent) => {
+  const handleNewsletterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newsletterEmail) {
+      try {
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+        await fetch(`${apiUrl}/public/newsletter/subscribe`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: newsletterEmail }),
+        });
+      } catch {
+        // ignore network error
+      }
       setSubscribed(true);
       setNewsletterEmail('');
     }

@@ -426,3 +426,4 @@ export default function PostsAdminPage() {
     </div>
   );
 }
+

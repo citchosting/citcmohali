@@ -95,3 +95,4 @@ export function RenderMarks({ marks, children }: RenderMarksProps) {
 
   return element;
 }
+

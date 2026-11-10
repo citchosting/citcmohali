@@ -40,3 +40,4 @@ describe('Paste Cleanup Suite', () => {
     expect(cleaned).toBe('<h2><a href="https://citc.in">CITC Solutions</a></h2>');
   });
 });
+

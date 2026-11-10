@@ -11,3 +11,4 @@ import { RevalidateModule } from '../revalidate/revalidate.module.js';
   exports: [CollectionsService],
 })
 export class CollectionsModule {}
+

@@ -113,7 +113,33 @@
 - Lint (0 errors, 0 warnings across all 12 packages), typecheck (10/10 packages pass), vitest suite (28 unit tests passing across all packages), and production build (`pnpm build`) 100% green.
 
 ## Phase 6 — Forms, Leads and Careers
-_Not started_
+
+- [x] Email service with nodemailer, templates (lead notification, auto-reply, job application, HR notification, test mail) connected to Mailpit
+- [x] Shared schemas in `packages/shared/src/forms.ts` (FormField, FormSettings, FormStep, validation, submission, popup)
+- [x] Database seed for default forms: Contact, Get a Quote (multi-step), Newsletter, Career Apply, Callback request
+- [x] Forms CRUD API & Submissions Inbox API in `apps/api`:
+  - [x] `GET /admin/forms`, `POST /admin/forms`, `PUT /admin/forms/:id`, `DELETE /admin/forms/:id`
+  - [x] `GET /admin/submissions`, `PATCH /admin/submissions/:id/status`, `GET /admin/submissions/export.csv`
+  - [x] Public submission endpoint: `POST /public/forms/:key/submit` with honeypot check, IP rate-limiting (5 per 10min), spam heuristics, file uploads to private media, and dual email notification + auto-reply
+  - [x] Newsletter subscription endpoint: `POST /public/newsletter/subscribe`
+  - [x] Careers application endpoint: `POST /public/careers/:jobSlug/apply` with private resume storage
+  - [x] HR pipeline API: `GET /admin/applications`, `PATCH /admin/applications/:id/status`, and secure private resume download `GET /admin/applications/:id/resume` (permission-gated)
+- [x] Admin UI screens in `apps/admin`:
+  - [x] Forms manager (`/forms`)
+  - [x] Submissions inbox (`/submissions`) with search, status filters, notes, and CSV export
+  - [x] HR Pipeline (`/applications`) with applicant review, status toggles, and resume viewer/downloader
+  - [x] Lead Popup builder in Admin Settings
+- [x] Public Web components in `apps/web`:
+  - [x] Generic dynamic `<CitcForm formKey="..." />`
+  - [x] Multi-step `<QuoteForm />`
+  - [x] Career application form on `/careers/[slug]`
+  - [x] Footer newsletter subscription
+  - [x] Lead popup modal with exit-intent / timer triggers
+- [x] Acceptance verification:
+  - [x] Contact form submission creates record in inbox and sends dual emails to Mailpit (`http://localhost:8025`). Verified via automated test suite `apps/api/test/verify-phase6.mjs`.
+  - [x] Spam honeypot rejected strictly with HTTP 400 SPAM_REJECTED.
+  - [x] Resume downloadable only by authorized user (401 Unauthenticated, 403 Editor, 200 Super Admin).
+  - [x] Quality gates: `pnpm typecheck` (10/10 packages), `pnpm test` (12/12 suites), `pnpm lint` (0 errors), `pnpm build` (9/9 tasks built cleanly).
 
 ## Phase 7 — SEO and GEO
 _Not started_

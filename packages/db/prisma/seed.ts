@@ -927,6 +927,195 @@ async function main() {
     });
   }
 
+  // -------------------------------------------------------------------------
+  // Forms Seed
+  // -------------------------------------------------------------------------
+  const defaultForms = [
+    {
+      key: 'contact',
+      name: 'Contact CITC',
+      fields: [
+        { name: 'name', label: 'Full Name', type: 'text', placeholder: 'e.g. Rahul Sharma', required: true, width: 'half' },
+        { name: 'email', label: 'Work Email', type: 'email', placeholder: 'rahul@company.com', required: true, width: 'half' },
+        { name: 'phone', label: 'Phone Number', type: 'phone', placeholder: '+91 98765 43210', required: false, width: 'half' },
+        { name: 'company', label: 'Company / Organization', type: 'text', placeholder: 'Enterprise Ltd.', required: false, width: 'half' },
+        {
+          name: 'service',
+          label: 'Area of Interest',
+          type: 'select',
+          required: true,
+          width: 'full',
+          options: [
+            { label: 'Web & Cloud Engineering', value: 'web-cloud' },
+            { label: 'Custom Enterprise Software', value: 'enterprise-software' },
+            { label: 'DevOps & SRE Consulting', value: 'devops-sre' },
+            { label: 'AI & Data Platform', value: 'ai-data' },
+            { label: 'Cybersecurity & Compliance', value: 'cybersecurity' },
+          ],
+        },
+        { name: 'message', label: 'Project Overview / Message', type: 'textarea', placeholder: 'Tell us about your requirements...', required: true, width: 'full' },
+        { name: 'consent', label: 'I agree to the privacy policy and consent to CITC contacting me.', type: 'consent', required: true, width: 'full' },
+      ],
+      settings: {
+        recipients: ['sales@citc.in', 'contact@citc.in'],
+        subject: 'New Contact Inquiry: {{name}}',
+        autoReply: {
+          enabled: true,
+          subject: 'Thank you for contacting CITC',
+          body: 'Hi {{name}},\n\nThank you for reaching out to CITC. Our solutions engineering team has received your inquiry and will respond within 24 hours.',
+        },
+        successMessage: 'Thank you for reaching out. A specialist from our team will get in touch shortly.',
+        storeSubmissions: true,
+      },
+    },
+    {
+      key: 'quote',
+      name: 'Get a Project Quote',
+      fields: [
+        {
+          name: 'services',
+          label: 'Required Services',
+          type: 'checkbox-group',
+          required: true,
+          width: 'full',
+          options: [
+            { label: 'Custom Web Platform', value: 'web' },
+            { label: 'Mobile Application (iOS/Android)', value: 'mobile' },
+            { label: 'Cloud Infrastructure / Migration', value: 'cloud' },
+            { label: 'AI/ML Solutions', value: 'ai' },
+            { label: 'Full Product Engineering', value: 'full-cycle' },
+          ],
+        },
+        {
+          name: 'budget',
+          label: 'Estimated Budget',
+          type: 'radio',
+          required: true,
+          width: 'half',
+          options: [
+            { label: 'Under $10,000', value: '<10k' },
+            { label: '$10,000 - $25,000', value: '10k-25k' },
+            { label: '$25,000 - $50,000', value: '25k-50k' },
+            { label: '$50,000 - $100,000', value: '50k-100k' },
+            { label: '$100,000+', value: '>100k' },
+          ],
+        },
+        {
+          name: 'timeline',
+          label: 'Desired Timeline',
+          type: 'radio',
+          required: true,
+          width: 'half',
+          options: [
+            { label: 'Immediate (1-2 weeks)', value: 'immediate' },
+            { label: '1 - 2 Months', value: '1-2m' },
+            { label: '3 - 6 Months', value: '3-6m' },
+            { label: 'Flexible', value: 'flexible' },
+          ],
+        },
+        { name: 'details', label: 'Project Scope & Requirements', type: 'textarea', placeholder: 'Describe your goals, tech stack preferences, and scope...', required: true, width: 'full' },
+        { name: 'name', label: 'Full Name', type: 'text', placeholder: 'e.g. Priya Mehta', required: true, width: 'half' },
+        { name: 'email', label: 'Work Email', type: 'email', placeholder: 'priya@acme.com', required: true, width: 'half' },
+        { name: 'phone', label: 'Phone Number', type: 'phone', placeholder: '+91 98765 00000', required: false, width: 'half' },
+        { name: 'company', label: 'Company Name', type: 'text', placeholder: 'Acme Corp', required: false, width: 'half' },
+        { name: 'consent', label: 'I accept CITC terms and privacy policy.', type: 'consent', required: true, width: 'full' },
+      ],
+      settings: {
+        recipients: ['quotes@citc.in'],
+        subject: 'Project Quote Request: {{name}}',
+        autoReply: {
+          enabled: true,
+          subject: 'CITC Project Quote Request Confirmation',
+          body: 'Hi {{name}},\n\nThank you for requesting a project quote. An enterprise solutions architect is reviewing your specifications and will deliver an initial estimate within 24-48 business hours.',
+        },
+        multiStep: [
+          { id: 'step-1', title: 'Services', description: 'Select the technical capabilities needed', fieldNames: ['services'] },
+          { id: 'step-2', title: 'Scope & Budget', description: 'Define financial and timeline parameters', fieldNames: ['budget', 'timeline'] },
+          { id: 'step-3', title: 'Requirements', description: 'Detail project specifications', fieldNames: ['details'] },
+          { id: 'step-4', title: 'Contact Details', description: 'Where should we send your quote?', fieldNames: ['name', 'email', 'phone', 'company', 'consent'] },
+        ],
+        successMessage: 'Thank you! Your quote request has been routed to our technical architecture team.',
+        storeSubmissions: true,
+      },
+    },
+    {
+      key: 'newsletter',
+      name: 'Newsletter Subscription',
+      fields: [
+        { name: 'email', label: 'Email Address', type: 'email', placeholder: 'Enter your work email', required: true, width: 'full' },
+        { name: 'consent', label: 'I agree to receive CITC engineering updates.', type: 'consent', required: true, width: 'full' },
+      ],
+      settings: {
+        recipients: ['newsletter@citc.in'],
+        subject: 'New Newsletter Subscriber: {{email}}',
+        autoReply: {
+          enabled: true,
+          subject: 'Welcome to CITC Insights',
+          body: 'Thank you for subscribing to CITC Insights! You will receive our monthly engineering case studies and cloud architecture digests.',
+        },
+        successMessage: 'Thank you for subscribing to CITC Insights!',
+        storeSubmissions: true,
+      },
+    },
+    {
+      key: 'callback',
+      name: 'Request a Callback',
+      fields: [
+        { name: 'name', label: 'Your Name', type: 'text', placeholder: 'e.g. Amit Kumar', required: true, width: 'full' },
+        { name: 'phone', label: 'Phone Number', type: 'phone', placeholder: '+91 98765 11223', required: true, width: 'full' },
+        {
+          name: 'time',
+          label: 'Preferred Time Window',
+          type: 'select',
+          required: true,
+          width: 'full',
+          options: [
+            { label: 'Morning (9:00 AM - 12:00 PM IST)', value: 'morning' },
+            { label: 'Afternoon (12:00 PM - 4:00 PM IST)', value: 'afternoon' },
+            { label: 'Evening (4:00 PM - 7:00 PM IST)', value: 'evening' },
+          ],
+        },
+      ],
+      settings: {
+        recipients: ['sales@citc.in'],
+        subject: 'Callback Request: {{name}} ({{phone}})',
+        autoReply: {
+          enabled: true,
+          subject: 'Callback Request Scheduled — CITC',
+          body: 'Hi {{name}},\n\nWe have received your callback request. Our representative will contact you during your preferred time window.',
+        },
+        successMessage: 'Callback request received! An advisor will call you at your preferred time.',
+        storeSubmissions: true,
+      },
+    },
+  ];
+
+  for (const form of defaultForms) {
+    const existing = await prisma.form.findFirst({
+      where: { siteId: siteMain.id, key: form.key },
+    });
+    if (existing) {
+      await prisma.form.update({
+        where: { id: existing.id },
+        data: {
+          name: form.name,
+          fields: form.fields,
+          settings: form.settings,
+        },
+      });
+    } else {
+      await prisma.form.create({
+        data: {
+          siteId: siteMain.id,
+          key: form.key,
+          name: form.name,
+          fields: form.fields,
+          settings: form.settings,
+        },
+      });
+    }
+  }
+
   console.log('✅ Database seed completed successfully!');
 }
 

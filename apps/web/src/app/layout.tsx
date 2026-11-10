@@ -7,6 +7,7 @@ import { Topbar } from '@/components/layout/topbar';
 import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
 import { FloatingElements } from '@/components/layout/floating-elements';
+import { LeadPopup } from '@/components/layout/lead-popup';
 import { MaintenanceView } from '@/components/layout/maintenance';
 import './globals.css';
 
@@ -151,6 +152,9 @@ export default async function RootLayout({
 
         {/* Floating Utilities (WhatsApp button, Back to Top, Cookie Consent) */}
         <FloatingElements settings={settings.floating} />
+
+        {/* Lead Capture Popup Modal */}
+        <LeadPopup />
       </body>
     </html>
   );

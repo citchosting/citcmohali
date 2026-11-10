@@ -40,3 +40,6 @@ packages/db/prisma/migrations/*.sql.bak
 # Next.js
 .vercel
 
+# TypeScript build info
+*.tsbuildinfo
+

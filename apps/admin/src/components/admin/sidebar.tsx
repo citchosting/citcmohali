@@ -98,11 +98,12 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    title: 'Leads',
+    title: 'Leads & HR',
     items: [
       { title: 'Forms', href: '/forms', icon: FileSpreadsheet },
       { title: 'Submissions', href: '/submissions', icon: Inbox },
-      { title: 'Careers & Jobs', href: '/jobs', icon: UserCheck },
+      { title: 'Job Openings', href: '/careers', icon: Briefcase },
+      { title: 'Job Applications', href: '/applications', icon: UserCheck },
     ],
   },
   {

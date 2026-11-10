@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { CitcRenderer } from '@citc/renderer';
+import { CareerApplyModal } from '@/components/forms/career-apply-modal';
 import { ChevronRight, MapPin, Briefcase, Clock, Send, ArrowRight } from 'lucide-react';
 
 interface JobDetailProps {
@@ -23,7 +24,9 @@ export default async function JobDetailPage({ params }: JobDetailProps) {
     location: string;
     type: string;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    description: any;
+    body?: any;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    description?: any;
     experience?: string;
     salary?: string;
   } | null = null;
@@ -94,13 +97,7 @@ export default async function JobDetailPage({ params }: JobDetailProps) {
           Send your resume, GitHub/portfolio links, and a brief note on your technical interests.
         </p>
         <div className="pt-2">
-          <Link
-            href="/contact"
-            className="inline-flex items-center gap-2 px-7 py-3 rounded-lg font-bold text-xs bg-[var(--color-primary,#2563eb)] text-white hover:opacity-95 shadow-md transition-all"
-          >
-            <Send className="w-4 h-4" />
-            <span>Apply For This Position</span>
-          </Link>
+          <CareerApplyModal jobSlug={slug} jobTitle={job.title} />
         </div>
       </div>
     </div>

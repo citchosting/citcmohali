@@ -504,3 +504,4 @@ export class CollectionsController {
     return this.collectionsService.listPricing(site.id);
   }
 }
+

@@ -9,3 +9,4 @@ import { TrashService } from './trash.service.js';
   exports: [TrashService],
 })
 export class TrashModule {}
+

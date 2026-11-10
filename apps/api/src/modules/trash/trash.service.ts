@@ -127,3 +127,4 @@ export class TrashService {
     return { success: true, emptied: true };
   }
 }
+

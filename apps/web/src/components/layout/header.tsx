@@ -62,6 +62,7 @@ export function Header({
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [activeMobileAccordion, setActiveMobileAccordion] = useState<string | null>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
 
   const headerRef = useRef<HTMLElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -69,6 +70,10 @@ export function Header({
   const variant = settings?.variant || 'classic';
   const isSticky = settings?.sticky !== false;
   const isTransparent = settings?.transparent === true && !isScrolled;
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   // Track scroll position for sticky header
   useEffect(() => {
@@ -124,6 +129,7 @@ export function Header({
   return (
     <header
       ref={headerRef}
+      data-hydrated={hydrated ? 'true' : undefined}
       className={`w-full z-40 transition-all duration-200 ${
         isSticky ? 'sticky top-0' : 'relative'
       } ${
@@ -141,23 +147,23 @@ export function Header({
           {/* Logo / Brand */}
           <Link
             href="/"
-            className="flex items-center gap-2.5 font-bold text-lg sm:text-xl tracking-tight text-inherit focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-lg p-1"
+            className="flex items-center gap-2 font-bold text-base sm:text-xl tracking-tight text-inherit focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-lg p-1 min-w-0 shrink"
           >
             {logoUrl ? (
-              <img src={logoUrl} alt={siteName} className="h-8 sm:h-9 w-auto" />
+              <img src={logoUrl} alt={siteName} className="h-7 sm:h-9 w-auto shrink-0" />
             ) : (
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-black text-base shadow-sm">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-black text-sm sm:text-base shadow-sm shrink-0">
                   C
                 </div>
-                <span className="truncate max-w-[200px] sm:max-w-xs">{siteName}</span>
+                <span className="truncate max-w-[130px] sm:max-w-[200px] xl:max-w-xs">{siteName}</span>
               </div>
             )}
           </Link>
 
           {/* Desktop Navigation Menu (hidden on mobile/tablet <=1024px) */}
           {variant !== 'minimal' && (
-            <nav className="hidden lg:flex items-center gap-1" aria-label="Main Navigation">
+            <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0" aria-label="Main Navigation">
               {menuItems.map((item) => {
                 const hasChildren = (item.children && item.children.length > 0) || item.isMega;
                 const isOpen = activeDropdown === item.id;
@@ -165,7 +171,7 @@ export function Header({
                 return (
                   <div
                     key={item.id}
-                    className="relative"
+                    className="relative shrink-0"
                     onMouseEnter={() => hasChildren && setActiveDropdown(item.id)}
                     onMouseLeave={() => hasChildren && setActiveDropdown(null)}
                   >
@@ -180,7 +186,7 @@ export function Header({
                         }}
                         aria-expanded={isOpen}
                         aria-haspopup="true"
-                        className={`inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                        className={`inline-flex items-center gap-1 px-2 xl:px-3 py-1.5 xl:py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                           isOpen
                             ? 'text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-slate-800/60'
                             : 'hover:text-blue-600 dark:hover:text-blue-400'
@@ -202,7 +208,7 @@ export function Header({
                       <Link
                         href={item.url}
                         target={item.target || '_self'}
-                        className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold rounded-lg hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                        className="inline-flex items-center gap-1 px-2 xl:px-3 py-1.5 xl:py-2 text-xs font-semibold rounded-lg hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
                       >
                         <span>{item.label}</span>
                         {item.badge && (
@@ -306,12 +312,12 @@ export function Header({
           )}
 
           {/* Actions & Utilities (Right) */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             {/* Search Icon */}
             {settings?.showSearch !== false && (
               <Link
                 href="/search"
-                className="p-2 text-inherit hover:text-blue-600 dark:hover:text-blue-400 rounded-lg transition-colors cursor-pointer"
+                className="p-1.5 sm:p-2 text-inherit hover:text-blue-600 dark:hover:text-blue-400 rounded-lg transition-colors cursor-pointer"
                 aria-label="Search site"
               >
                 <Search className="w-4 h-4" />
@@ -322,7 +328,7 @@ export function Header({
             {settings?.showDarkModeToggle !== false && (
               <button
                 onClick={toggleDarkMode}
-                className="p-2 text-inherit hover:text-blue-600 dark:hover:text-blue-400 rounded-lg transition-colors cursor-pointer"
+                className="p-1.5 sm:p-2 text-inherit hover:text-blue-600 dark:hover:text-blue-400 rounded-lg transition-colors cursor-pointer"
                 aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               >
                 {isDarkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -333,7 +339,7 @@ export function Header({
             {ctaText && (
               <Link
                 href={ctaUrl}
-                className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-md shadow-blue-600/20 transition-all btn"
+                className="hidden xl:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-md shadow-blue-600/20 transition-all btn shrink-0"
               >
                 <span>{ctaText}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -343,7 +349,7 @@ export function Header({
             {/* Mobile Hamburger Toggle */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 text-inherit hover:text-blue-600 dark:hover:text-blue-400 rounded-lg transition-colors cursor-pointer"
+              className="lg:hidden p-1.5 sm:p-2 text-inherit hover:text-blue-600 dark:hover:text-blue-400 rounded-lg transition-colors cursor-pointer"
               aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={mobileMenuOpen}
             >

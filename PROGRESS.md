@@ -205,7 +205,28 @@
   - [x] Quality gates: `pnpm typecheck` (10/10 packages), `pnpm test` (12/12 suites), `pnpm lint` (0 errors), `pnpm build` (9/9 targets built cleanly).
 
 ## Phase 9 — Seed Content Polish and Responsive QA
-_Not started_
+
+- [x] Comprehensive Real Seed Data for CITC – The Hub of IT (zero lorem ipsum):
+  - [x] Core Pages: Home, About, Services listing, Industries listing, Portfolio listing, Technologies, Blog listing, Careers listing, Contact, Get a Quote, FAQs, Testimonials, Clients, Pricing, Thank You.
+  - [x] Legal Pages: Privacy Policy (DPDP & GDPR compliant), Terms of Service, Cookie Policy, Refund & Guarantee Policy.
+  - [x] 8 Detailed Enterprise Services with full technical specifications, features, FAQs, and architectures.
+  - [x] 6 Detailed Industry Solutions (Healthcare, FinTech, E-Commerce, Logistics, Manufacturing, EdTech) with compliance requirements.
+  - [x] 4 Enterprise Case Studies with challenges, solutions, and production architecture metrics.
+  - [x] 3 Rich Engineering Blog Articles with syntax-highlighted code snippets, architecture diagrams, and takeaways.
+  - [x] 12 Categorized FAQs, 3 Job Openings with salary ranges and requirements, 3 Pricing Plans, and Leadership Team profiles.
+- [x] Responsive & Accessibility QA Suite (Playwright + Axe-Core):
+  - [x] Multi-viewport tests at 360, 768, 1024, 1440, and 1920 px across all seeded pages.
+  - [x] Horizontal overflow assertions (`scrollWidth <= window.innerWidth`) on every breakpoint (105/105 passed).
+  - [x] Automated WCAG 2.1 AA accessibility audits with `@axe-core/playwright` (20/20 passed, zero critical violations).
+  - [x] Mobile off-canvas drawer tests (keyboard focus trap, escape key, body scroll lock) (10/10 passed).
+  - [x] Automated visual screenshot generation for all pages and breakpoints (105 screenshots in `test-results/screenshots/`).
+- [x] Visual Alignment and Component Polish:
+  - [x] Ensure equal-height card grids (`h-full`, flex layouts), clean typography clamp, tap targets ≥ 44px on mobile.
+  - [x] Header responsive refinement: dynamic brand truncation, compact actions on mobile, optimized 1024px desktop menu fit.
+  - [x] Verify zero broken image placeholders or missing assets across all routes.
+- [x] Acceptance verification:
+  - [x] All 135 Playwright responsive QA, off-canvas drawer, and Axe accessibility tests pass cleanly with zero errors.
+  - [x] Quality gates: `pnpm typecheck` (10/10 packages), `pnpm test` (12/12 suites), `pnpm lint` (0 errors), `pnpm build` (9/9 targets built cleanly).
 
 ## Phase 10 — Production Readiness
 _Not started_

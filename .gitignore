@@ -33,6 +33,8 @@ Thumbs.db
 coverage/
 playwright-report/
 test-results/
+test-report/
+blob-report/
 
 # Prisma
 packages/db/prisma/migrations/*.sql.bak

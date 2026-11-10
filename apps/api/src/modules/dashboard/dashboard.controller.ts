@@ -19,3 +19,4 @@ export class DashboardController {
     return { data: summary };
   }
 }
+

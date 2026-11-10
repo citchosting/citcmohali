@@ -3,5 +3,6 @@
 // This package is imported by apps/api, apps/web, and apps/admin.
 
 export * from './media.js';
+export * from './sections/index.js';
 
 export const SHARED_VERSION = '0.1.0';

@@ -15,6 +15,7 @@
   "dependencies": {
     "@citc/config": "workspace:*",
     "@citc/db": "workspace:*",
+    "@citc/shared": "workspace:*",
     "@citc/theme": "workspace:*",
     "@nestjs/bullmq": "^12.0.1",
     "@nestjs/common": "^11.1.3",

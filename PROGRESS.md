@@ -74,7 +74,21 @@
 ---
 
 ## Phase 4 — Sections and Page Builder
-_Not started_
+
+- [x] Section registry (schemas, variants, defaults, field metadata) for **all 29 types** in 06 §3, with components in `packages/sections`
+- [x] Public page rendering by slug (`apps/web/src/app/[...slug]/page.tsx` and homepage sections), collection data resolution server-side, draft preview with HMAC-SHA256 signed token
+- [x] Admin page builder (`apps/admin/src/app/(dashboard)/pages/[id]/builder/page.tsx`): 3-pane layout, section list with reorder/visibility/duplicate/delete, add-section gallery (all 29 types with search & categories), inspector with dynamic content/design/advanced controls, live preview iframe with responsive device toggles (360px, 768px, 1280px, wide), 50-step undo/redo stack, 10s autosave, publish/schedule modal, revisions drawer with restore
+- [x] Scheduled publish background worker (`ScheduledPublisherService`) monitoring every 10s, publishing due scheduled pages automatically and triggering cache revalidation
+
+**Acceptance Verification (PASSED):**
+- Automated verification executed via `node apps/api/test/verify-phase4.mjs`.
+- Built a brand new page entirely from admin API with **10 distinct sections** (Hero, Logo Strip, Features, Services Grid, About Intro, Stats, Process, Pricing, Testimonials, CTA Banner).
+- Reordered sections in draft (placing Features before Services).
+- Configured responsive mobile hide on Stats section (`visibility: { mobile: false, tablet: true, desktop: true }`) and verified the responsive Tailwind class `max-sm:hidden`.
+- Published page and verified public SSR resolution and live collection hydration.
+- Modified draft, created revision snapshots, and verified restoring a previous revision.
+- Scheduled publishing tested: page scheduled for future timestamp, verified draft preview token access while scheduled, waited for background `ScheduledPublisherService` to trigger, and confirmed page automatically transitioned to `PUBLISHED` and went live without manual intervention.
+- Lint (0 errors, 0 warnings across 11 packages), typecheck (9/9 packages pass), vitest suite (18 unit tests passing across all packages), and production build (`pnpm build`) 100% green.
 
 ## Phase 5 — Content Editor and Collections
 _Not started_

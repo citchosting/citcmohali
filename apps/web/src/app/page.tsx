@@ -1,8 +1,65 @@
 // apps/web/src/app/page.tsx
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import { getSiteContext } from '@/lib/site-context';
+import { PageSectionsRenderer } from '@citc/sections';
+import type { SectionInstance } from '@citc/shared';
 
-export default async function HomePage() {
+interface SearchParams {
+  preview?: string;
+  token?: string;
+}
+
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams?: Promise<SearchParams>;
+}) {
+  const params = searchParams ? await searchParams : {};
+  const headersList = await headers();
+  const host = headersList.get('host') || 'localhost';
+
+  // Check if a published homepage with sections exists in the database
+  const apiUrl = process.env.API_INTERNAL_URL || 'http://localhost:4000';
+  let pageData: { id: string; title: string; slug: string; sections?: SectionInstance[]; isPreview?: boolean } | null = null;
+
+  try {
+    const url = new URL(`${apiUrl}/public/page`);
+    url.searchParams.set('host', host);
+    url.searchParams.set('slug', 'home');
+    if (params.token) url.searchParams.set('previewToken', params.token);
+
+    const res = await fetch(url.toString(), {
+      headers: { 'X-Site-Host': host },
+      next: {
+        tags: [`site-host:${host}`, 'page:home'],
+        revalidate: 3600,
+      },
+    });
+
+    if (res.ok) {
+      const json = await res.json();
+      pageData = json.page;
+    }
+  } catch {
+    // Fail soft and render fallback
+  }
+
+  // If page has configured modular sections, render them dynamically
+  if (pageData && pageData.sections && pageData.sections.length > 0) {
+    return (
+      <main className="min-h-screen">
+        {pageData.isPreview && (
+          <div className="bg-amber-400 text-slate-900 text-xs font-bold text-center py-2 px-4 shadow-sm sticky top-0 z-50">
+            ⚠️ Live Draft Preview Mode — Displaying Unpublished Working Draft
+          </div>
+        )}
+        <PageSectionsRenderer sections={pageData.sections} />
+      </main>
+    );
+  }
+
+  // Fallback rich landing page if homepage sections are not yet built
   const { site, theme, settings } = await getSiteContext();
 
   return (
@@ -60,7 +117,6 @@ export default async function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {/* Card 1 */}
             <div className="p-8 rounded-[var(--radius-card)] bg-[var(--color-surface)] border border-[var(--color-border)] shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] transition-all">
               <div className="w-12 h-12 rounded-[var(--radius-md)] bg-[var(--color-primary-subtle)] text-[var(--color-primary)] flex items-center justify-center font-bold text-xl mb-6">
                 ⚡
@@ -73,7 +129,6 @@ export default async function HomePage() {
               </p>
             </div>
 
-            {/* Card 2 */}
             <div className="p-8 rounded-[var(--radius-card)] bg-[var(--color-surface)] border border-[var(--color-border)] shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] transition-all">
               <div className="w-12 h-12 rounded-[var(--radius-md)] bg-[var(--color-primary-subtle)] text-[var(--color-primary)] flex items-center justify-center font-bold text-xl mb-6">
                 🛡️
@@ -86,7 +141,6 @@ export default async function HomePage() {
               </p>
             </div>
 
-            {/* Card 3 */}
             <div className="p-8 rounded-[var(--radius-card)] bg-[var(--color-surface)] border border-[var(--color-border)] shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] transition-all">
               <div className="w-12 h-12 rounded-[var(--radius-md)] bg-[var(--color-primary-subtle)] text-[var(--color-primary)] flex items-center justify-center font-bold text-xl mb-6">
                 🎯
@@ -97,30 +151,6 @@ export default async function HomePage() {
               <p className="text-sm text-[var(--color-text-muted)] leading-relaxed">
                 Accelerate decision making with custom predictive pipelines, conversational AI assistants, and intelligent workflow tools.
               </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Theme Metrics & Token Demonstration */}
-      <section className="py-12 bg-[var(--color-surface)] border-t border-[var(--color-border)]">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-center">
-            <div>
-              <p className="text-3xl font-extrabold text-[var(--color-primary)]">100%</p>
-              <p className="text-xs uppercase tracking-wider text-[var(--color-text-muted)] mt-1">Multi-Tenant</p>
-            </div>
-            <div>
-              <p className="text-3xl font-extrabold text-[var(--color-primary)]">&lt; 5s</p>
-              <p className="text-xs uppercase tracking-wider text-[var(--color-text-muted)] mt-1">Live Revalidation</p>
-            </div>
-            <div>
-              <p className="text-3xl font-extrabold text-[var(--color-primary)]">AA / AAA</p>
-              <p className="text-xs uppercase tracking-wider text-[var(--color-text-muted)] mt-1">WCAG Contrast</p>
-            </div>
-            <div>
-              <p className="text-3xl font-extrabold text-[var(--color-primary)]">0px</p>
-              <p className="text-xs uppercase tracking-wider text-[var(--color-text-muted)] mt-1">Mobile Overflow</p>
             </div>
           </div>
         </div>

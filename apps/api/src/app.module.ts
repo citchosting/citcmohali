@@ -17,6 +17,7 @@ import { MediaModule } from './modules/media/media.module.js';
 import { ThemesModule } from './modules/themes/themes.module.js';
 import { MenusModule } from './modules/menus/menus.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
+import { PagesModule } from './modules/pages/pages.module.js';
 import { PublicModule } from './modules/public/public.module.js';
 import { RevalidateModule } from './modules/revalidate/revalidate.module.js';
 import { AuditLogInterceptor } from './common/interceptors/audit-log.interceptor.js';
@@ -78,6 +79,7 @@ const staticModules = config.SERVE_UPLOADS
     ThemesModule,
     MenusModule,
     SettingsModule,
+    PagesModule,
     PublicModule,
   ],
   providers: [

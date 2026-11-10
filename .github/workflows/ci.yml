@@ -1,0 +1,112 @@
+name: CITC Sapphire CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+
+jobs:
+  quality-gates:
+    name: Lint, Typecheck, Test, Build & Responsive QA
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: citc
+          POSTGRES_PASSWORD: citc_ci_password
+          POSTGRES_DB: citc
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://citc:citc_ci_password@localhost:5432/citc
+      REDIS_URL: redis://localhost:6379
+      JWT_ACCESS_SECRET: e4f9b2d8c1a7e6f3b0d5c8a2e1f4b7d0c3a6e9f2b5d8c1a4e7f0b3d6c9a2e5f8
+      JWT_REFRESH_SECRET: a1b2c3d4e5f60718293a4b5c6d7e8f90123456789abcdef0123456789abcdef0
+      APP_ENCRYPTION_KEY: dGhpcy1pcy1hLXNlY3VyZS0zMi1ieXRlLWVuY3J5cHRpb24ta2V5PQ==
+      PUBLIC_API_TOKEN: ci_public_api_token_value_32_bytes_min
+      REVALIDATE_SECRET: ci_revalidate_secret_value_32_bytes
+      PREVIEW_SECRET: ci_preview_secret_value_32_bytes_min
+      UPLOAD_DIR: ./uploads
+      PUBLIC_UPLOADS_URL: http://localhost:4000/uploads
+      SERVE_UPLOADS: "true"
+      MAX_UPLOAD_MB: 25
+      API_INTERNAL_URL: http://localhost:4000
+      WEB_INTERNAL_URL: http://localhost:3000
+      APP_URL_ADMIN: http://localhost:3001
+      SMTP_HOST: localhost
+      SMTP_PORT: 1025
+      SMTP_USER: ""
+      SMTP_PASS: ""
+      SMTP_SECURE: "false"
+      MAIL_FROM: CITC CI <noreply@citc.in>
+      SEED_ADMIN_EMAIL: admin@citc.in
+      SEED_ADMIN_PASSWORD: CitcAdmin@2026!
+      SWAGGER_ENABLED: "false"
+      LOG_LEVEL: info
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.18.0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Deploy database migrations and seed
+        run: |
+          pnpm --filter @citc/db db:deploy
+          pnpm db:seed
+
+      - name: Run Typecheck
+        run: pnpm typecheck
+
+      - name: Run Unit Tests
+        run: pnpm test
+
+      - name: Run Linter
+        run: pnpm lint
+
+      - name: Run Production Build
+        run: pnpm build
+
+      - name: Install Playwright Browsers
+        run: pnpm --filter @citc/web exec playwright install chromium --with-deps
+
+      - name: Start API & Web servers for E2E
+        run: |
+          pnpm --filter @citc/api start &
+          pnpm --filter @citc/web start &
+          sleep 10
+
+      - name: Run Responsive & Accessibility E2E Tests
+        run: pnpm --filter @citc/web test:e2e

@@ -7,6 +7,7 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
 import { loadConfig } from '@citc/config';
 
 import { AppModule } from './app.module.js';
@@ -19,6 +20,7 @@ async function bootstrap() {
     logger: ['error', 'warn', 'log'],
   });
 
+  app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
   app.use(cookieParser());
 
   // Block /uploads/private/* at Express middleware level (belt-and-suspenders)

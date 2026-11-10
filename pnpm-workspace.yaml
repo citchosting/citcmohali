@@ -2,6 +2,10 @@ packages:
   - "apps/*"
   - "packages/*"
 
+overrides:
+  postcss: '>=8.5.12'
+  tinypool: '>=2.1.2'
+
 allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true

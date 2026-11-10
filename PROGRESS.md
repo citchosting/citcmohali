@@ -229,4 +229,26 @@
   - [x] Quality gates: `pnpm typecheck` (10/10 packages), `pnpm test` (12/12 suites), `pnpm lint` (0 errors), `pnpm build` (9/9 targets built cleanly).
 
 ## Phase 10 — Production Readiness
-_Not started_
+
+- [x] Multi-stage Dockerfiles with non-root security:
+  - [x] `apps/api/Dockerfile`: Node 22 Alpine, non-root user `citc`, prebuilt sharp/vips, and ffmpeg support.
+  - [x] `apps/web/Dockerfile`: Node 22 Alpine, standalone Next.js build, non-root user `nextjs`.
+  - [x] `apps/admin/Dockerfile`: Node 22 Alpine, standalone Next.js build, non-root user `nextjs`.
+- [x] Production Orchestration & Caddy Auto-TLS:
+  - [x] `docker-compose.prod.yml`: PostgreSQL 17, Redis 7 (requirepass), migrate service, API, BullMQ worker, Web, Admin, Caddy, automated nightly backup service.
+  - [x] Log rotation configured across all production services (`max-size: 10m`, `max-file: 5`).
+  - [x] `Caddyfile`: On-Demand TLS with `/internal/tls-ask` verification, `/uploads/private/*` 404 blocking, immutable static caching, API form proxies.
+  - [x] `.env.prodlocal`: Configured for local production testing via `pnpm prod:local`.
+- [x] Backup & Disaster Recovery Automation:
+  - [x] `scripts/backup.sh`: PostgreSQL `pg_dump -Fc` with 14 daily and 8 weekly retention windows, compressed uploads archiving. Tested against PostgreSQL 17.
+  - [x] `scripts/restore.sh`: Clean database connection termination, `pg_restore --clean --if-exists`, and uploads extraction.
+- [x] Security Hardening & Performance Budgets:
+  - [x] Security headers configured (Helmet on API, strict headers in Web and Admin `next.config.mjs`: HSTS, CSP, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, X-Frame-Options).
+  - [x] Production dependency audit verified, overrides applied, and all remaining advisories documented in `docs/DECISIONS.md`.
+  - [x] Lighthouse CI configuration (`.lighthouserc.js`) enforcing ≥ 90 performance, accessibility, best-practices, and SEO budgets across core routes.
+- [x] CI/CD Pipeline & Documentation:
+  - [x] GitHub Actions automated workflow (`.github/workflows/ci.yml`) testing typecheck, unit tests, lint, production build, and Playwright responsive E2E.
+  - [x] Comprehensive `README.md` covering prerequisites, local quick start, production VPS deployment, multi-site domain addition, backup/restore, and troubleshooting.
+- [x] Acceptance verification:
+  - [x] Quality gates: `pnpm typecheck` (10/10 packages), `pnpm test` (12/12 suites), `pnpm lint` (0 errors), `pnpm build` (9/9 targets built cleanly).
+  - [x] Entire build plan (Phases 0 through 10) completed and verified.

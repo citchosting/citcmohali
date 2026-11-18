@@ -46,6 +46,7 @@ export default function PagesListPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newSlug, setNewSlug] = useState('');
+  const [template, setTemplate] = useState('landing');
   const [isHomepage, setIsHomepage] = useState(false);
   const [creating, setCreating] = useState(false);
 
@@ -80,12 +81,13 @@ export default function PagesListPage() {
           title: newTitle,
           slug: isHomepage ? '' : newSlug || newTitle.toLowerCase().replace(/\s+/g, '-'),
           isHomepage,
-          template: 'default',
+          template,
         },
       });
       setIsModalOpen(false);
       setNewTitle('');
       setNewSlug('');
+      setTemplate('landing');
       setIsHomepage(false);
       setSuccess('Page created successfully.');
       setTimeout(() => setSuccess(null), 3000);
@@ -341,6 +343,21 @@ export default function PagesListPage() {
                   </div>
                 </div>
               )}
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Page Template</label>
+                <select
+                  value={template}
+                  onChange={(e) => setTemplate(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                >
+                  <option value="landing">Landing Page (Hero + Social Proof + Features + CTA)</option>
+                  <option value="service-detail">Service Detail (Hero + Capabilities + Process + Projects + FAQ)</option>
+                  <option value="case-study">Case Study (Hero + Challenge/Solution/Results + Testimonial + Related)</option>
+                  <option value="contact">Contact (Hero + Contact Info + Form + Map/Locations)</option>
+                  <option value="blank">Blank (empty page)</option>
+                </select>
+              </div>
 
               <div className="pt-1">
                 <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">

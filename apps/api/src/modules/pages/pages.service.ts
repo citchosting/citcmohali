@@ -101,33 +101,61 @@ export class PagesService {
       throw new BadRequestException(`A page with slug "${cleanSlug}" already exists.`);
     }
 
-    // Default scaffold sections: Hero, Features, CTA
-    const defaultSections = [
-      {
-        id: `sec_hero_${Date.now()}`,
-        type: 'hero',
-        variant: 'split-left',
+    const createSectionInstance = (type: keyof typeof SECTION_DEFINITIONS, variant?: string) => {
+      const def = SECTION_DEFINITIONS[type];
+      return {
+        id: `sec_${type}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        type,
+        variant: variant || def?.variants?.[0]?.id || 'default',
         enabled: true,
-        content: SECTION_DEFINITIONS.hero.defaultContent,
-        settings: SECTION_DEFINITIONS.hero.defaultSettings,
-      },
-      {
-        id: `sec_feat_${Date.now()}`,
-        type: 'features',
-        variant: 'grid',
-        enabled: true,
-        content: SECTION_DEFINITIONS.features.defaultContent,
-        settings: SECTION_DEFINITIONS.features.defaultSettings,
-      },
-      {
-        id: `sec_cta_${Date.now()}`,
-        type: 'cta-banner',
-        variant: 'gradient',
-        enabled: true,
-        content: SECTION_DEFINITIONS['cta-banner'].defaultContent,
-        settings: SECTION_DEFINITIONS['cta-banner'].defaultSettings,
-      },
-    ];
+        content: def?.defaultContent || {},
+        settings: def?.defaultSettings || {},
+      };
+    };
+
+    let defaultSections: any[] = [];
+    const tpl = dto.template || 'default';
+    if (tpl === 'blank') {
+      defaultSections = [];
+    } else if (tpl === 'landing') {
+      defaultSections = [
+        createSectionInstance('hero', 'split-left'),
+        createSectionInstance('stats'),
+        createSectionInstance('features', 'grid'),
+        createSectionInstance('testimonials'),
+        createSectionInstance('cta-banner', 'gradient'),
+      ];
+    } else if (tpl === 'service-detail') {
+      defaultSections = [
+        createSectionInstance('hero', 'centered'),
+        createSectionInstance('features', 'grid'),
+        createSectionInstance('process'),
+        createSectionInstance('portfolio'),
+        createSectionInstance('faq'),
+        createSectionInstance('cta-banner', 'gradient'),
+      ];
+    } else if (tpl === 'case-study') {
+      defaultSections = [
+        createSectionInstance('hero', 'centered'),
+        createSectionInstance('features', 'grid'),
+        createSectionInstance('testimonials'),
+        createSectionInstance('portfolio'),
+        createSectionInstance('cta-banner', 'gradient'),
+      ];
+    } else if (tpl === 'contact') {
+      defaultSections = [
+        createSectionInstance('hero', 'centered'),
+        createSectionInstance('contact'),
+        createSectionInstance('map'),
+        createSectionInstance('faq'),
+      ];
+    } else {
+      defaultSections = [
+        createSectionInstance('hero', 'split-left'),
+        createSectionInstance('features', 'grid'),
+        createSectionInstance('cta-banner', 'gradient'),
+      ];
+    }
 
     const page = await prisma.page.create({
       data: {

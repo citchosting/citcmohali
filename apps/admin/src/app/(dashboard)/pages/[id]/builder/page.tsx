@@ -65,6 +65,7 @@ export default function PageBuilderPage({ params }: { params: Promise<{ id: stri
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -128,20 +129,59 @@ export default function PageBuilderPage({ params }: { params: Promise<{ id: stri
     if (updatedHistory.length >= 50) updatedHistory.shift();
     setHistory([...updatedHistory, newSections]);
     setHistoryIndex(updatedHistory.length);
+    setIsDirty(true);
   };
 
   // Undo / Redo
   const handleUndo = () => {
     if (historyIndex > 0) {
       setHistoryIndex(historyIndex - 1);
+      setIsDirty(true);
     }
   };
 
   const handleRedo = () => {
     if (historyIndex < history.length - 1) {
       setHistoryIndex(historyIndex + 1);
+      setIsDirty(true);
     }
   };
+
+  // Keyboard shortcut listener (Cmd/Ctrl+S for save draft, Cmd/Ctrl+Z for undo/redo)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+        e.preventDefault();
+        handleSaveDraft(false);
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'z') {
+        if (e.shiftKey) {
+          e.preventDefault();
+          handleRedo();
+        } else {
+          e.preventDefault();
+          handleUndo();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [currentSections, siteId, page, historyIndex, history]);
+
+  // Real-time postMessage to preview iframe
+  useEffect(() => {
+    const iframe = document.getElementById('page-builder-preview-iframe') as HTMLIFrameElement;
+    if (iframe && iframe.contentWindow) {
+      iframe.contentWindow.postMessage(
+        {
+          type: 'CITC_PREVIEW_UPDATE',
+          pageId: id,
+          sections: currentSections,
+        },
+        '*',
+      );
+    }
+  }, [currentSections, id]);
 
   // Save Draft (called manually and by autosave)
   const handleSaveDraft = async (silent = false) => {
@@ -156,6 +196,7 @@ export default function PageBuilderPage({ params }: { params: Promise<{ id: stri
           draft: currentSections,
         },
       });
+      setIsDirty(false);
       if (!silent) {
         setSuccess('Draft saved successfully.');
         setTimeout(() => setSuccess(null), 3000);
@@ -198,6 +239,7 @@ export default function PageBuilderPage({ params }: { params: Promise<{ id: stri
         siteId,
       });
       setPage(published);
+      setIsDirty(false);
       setSuccess('Page published successfully and live site cache revalidated!');
       setTimeout(() => setSuccess(null), 3000);
       reloadPreview();
@@ -381,6 +423,12 @@ export default function PageBuilderPage({ params }: { params: Promise<{ id: stri
               >
                 {page?.status || 'Draft'}
               </span>
+              {isDirty && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                  <span>Unsaved changes</span>
+                </span>
+              )}
             </div>
             <span className="text-[11px] font-mono text-slate-400">
               /{page?.slug || ''}

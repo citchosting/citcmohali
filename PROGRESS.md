@@ -252,3 +252,48 @@
 - [x] Acceptance verification:
   - [x] Quality gates: `pnpm typecheck` (10/10 packages), `pnpm test` (12/12 suites), `pnpm lint` (0 errors), `pnpm build` (9/9 targets built cleanly).
   - [x] Entire build plan (Phases 0 through 10) completed and verified.
+
+---
+
+## Admin Update v2 — Single-Website Admin & Refinements
+
+- [x] Step 2.A — Backend Architecture & Database Migration:
+  - [x] Remove `SiteMembership` and `User.isSuperAdmin` from schema; add `User.roleId` foreign key.
+  - [x] Zero data loss SQL migration preserving existing user roles (`20261118220500_user_role_id_remove_site_membership`).
+  - [x] Implement `CurrentSiteProvider` and update `SiteScopeGuard` for automatic single site scope injection.
+  - [x] Remove `X-Site-Id` header requirement and multi-site tenant isolation errors.
+  - [x] Implement last-Admin protection in `UsersService` (`assertNotLastActiveAdmin`) protecting against delete, deactivate, or demote.
+  - [x] Remove obsolete `/admin/sites/*` endpoints; keep `/internal/tls-ask`.
+  - [x] Idempotent seed for single site `key: "main"` and system roles.
+- [x] Step 2.B — Admin Shell Restructure:
+  - [x] Sidebar rebuilt per doc 15 §3 (Overview, Pages, Collections, Appearance, Marketing, Leads, HR, Settings).
+  - [x] Removed System group and site switcher from topbar.
+  - [x] Renamed Dashboard to Overview; moved Users, Roles, Activity Log, and Trash under Settings.
+  - [x] Moved Jobs and Applications under new HR navigation group.
+  - [x] Added legacy route redirects for `/sites` and `/health` to `/`.
+- [x] Step 2.C — MediaField & Media Library Modal:
+  - [x] Created shared `<MediaLibraryModal>` component with search, filtering, and upload.
+  - [x] Created shared `<MediaField>` component with dropzone, preview, and library selector.
+  - [x] Replaced URL text inputs in Settings (`logoLightUrl`, `logoDarkUrl`, `faviconUrl`), SEO (`ogImageId`), Builder backgrounds, and Editor.
+  - [x] Integrated image upload and media modal into `CitcEditor`.
+  - [x] Added `scripts/media-migrate-urls.ts` and `pnpm media:migrate-urls` CLI script with `--dry-run`.
+- [x] Step 2.D — Shared DataTable & Prominent Edit Actions:
+  - [x] Created shared `<DataTable>` component with search, title-click edit, prominent first Edit button, and secondary actions dropdown.
+  - [x] Applied to Redirects, Submissions, Job Applications, Testimonials, FAQs, Projects, Services, Posts, and Pages.
+- [x] Step 2.E — Users & Roles Screen Updates:
+  - [x] Updated Users management for single role assignment (`roleId`) with role dropdown from `GET /admin/roles`.
+  - [x] Added `<MediaField>` for user avatar and 2FA reset button.
+  - [x] Enforced last-Admin protection on frontend and backend.
+  - [x] Prevented logged-in user from self-deletion or self-demotion.
+- [x] Step 2.F — Page Builder & Editor Checklist:
+  - [x] Section reordering, duplication, visibility toggle, deletion, and settings drawer verified.
+  - [x] Template selection modal on page create (Blank, Landing, Service Detail, Case Study, Contact).
+  - [x] Autosave with dirty state indicator ("Unsaved changes") and keyboard shortcuts (`Cmd/Ctrl+S`, `Cmd/Ctrl+Z`).
+  - [x] Real-time `postMessage` synchronization with preview iframe.
+- [x] Step 2.G — Web App & DevOps Updates:
+  - [x] Simplified `getSiteContext()` without host lookup or unknown domain errors.
+  - [x] Added `SITE_URL` and `SITE_DOMAIN` in config, `.env`, `.env.example`, and `docker-compose.prod.yml`.
+  - [x] Replaced on-demand TLS in `Caddyfile` with explicit hosts (`{$SITE_DOMAIN}`, `www.{$SITE_DOMAIN}`, `{$ADMIN_HOST}`).
+  - [x] Updated `README.md` with "Deploying for Another Domain" instructions.
+- [x] Step 2.H — Master Documentation Updates:
+  - [x] Updated `AGENTS.md`, `docs/DECISIONS.md`, `PROGRESS.md`, and core architecture docs.

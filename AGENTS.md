@@ -8,13 +8,13 @@
 
 ## 1. What you are building
 
-A **multi-site, fully admin-controlled IT company website** made of three apps:
+A **single-website, fully admin-controlled IT company website** (Admin Update v2) made of three apps:
 
 1. **Public website** (`apps/web`): server-rendered and SEO/GEO-optimised. Every piece of content, every section, the theme and the colours come from the database.
 2. **Admin panel** (`apps/admin`): a CMS that controls everything. It has a page builder, its own block editor, a theme engine, menus, media, forms, SEO, users and roles.
 3. **API + worker** (`apps/api`): the REST API, plus a background worker for image compression, email and scheduled publishing.
 
-One installation serves **many domains**. Each domain maps to a **Site**, and each Site has its own theme, settings, menus, pages and content. One admin panel manages all Sites, and a site switcher sits in the admin header.
+Each deployment serves **one website / domain** (e.g. `citc.in` with admin at `admin.citc.in`). Deploying for another domain is a separate deployment instance. This eliminates tenant isolation bugs, removes site-switcher confusion, and provides clean, dedicated operations.
 
 ---
 
@@ -23,7 +23,7 @@ One installation serves **many domains**. Each domain maps to a **Site**, and ea
 | # | File | Purpose |
 |---|------|---------|
 | 0 | `docs/00_OVERVIEW.md` | Scope, decisions, glossary |
-| 1 | `docs/01_ARCHITECTURE.md` | Monorepo layout, stack, multi-tenant flow, caching |
+| 1 | `docs/01_ARCHITECTURE.md` | Monorepo layout, stack, single-site flow, caching |
 | 2 | `docs/02_DATABASE.md` | Prisma schema (source of truth for data) |
 | 3 | `docs/03_API.md` | Endpoints, auth, RBAC, validation, error format |
 | 4 | `docs/04_MEDIA.md` | `uploads/` folder structure, compression pipeline |
@@ -37,6 +37,7 @@ One installation serves **many domains**. Each domain maps to a **Site**, and ea
 | 12 | `docs/12_SECURITY_PERFORMANCE.md` | Security rules, performance budgets, a11y |
 | 13 | `docs/13_DEVOPS.md` | Docker (local + production), env, migrations, backups |
 | 14 | `docs/14_BUILD_PLAN.md` | **Phased task list with acceptance criteria. Execute it in order.** |
+| 15 | `docs/15_ADMIN_UPDATE_V2.md` | **Admin Update v2: single-site CMS, media picker, table actions** |
 
 ---
 

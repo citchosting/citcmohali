@@ -85,6 +85,13 @@ export class UsersController {
     return { data: user };
   }
 
+  @Post(':id/reset-2fa')
+  @Permissions('users.write')
+  async reset2Fa(@Param('id') id: string) {
+    const user = await this.usersService.resetUser2Fa(id);
+    return { data: user };
+  }
+
   @Delete(':id')
   @Permissions('users.delete')
   async delete(@Param('id') id: string) {

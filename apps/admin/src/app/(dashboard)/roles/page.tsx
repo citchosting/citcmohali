@@ -89,8 +89,10 @@ export default function RolesPage() {
     setPermissions(r.permissions || []);
   };
 
+  const canManageRoles = user?.roleName === 'Admin' || user?.permissions?.includes('*') || user?.permissions?.includes('roles.write');
+
   const handleTogglePerm = (perm: string) => {
-    if (selectedRole?.isSystem && selectedRole.name === 'Super Admin') return;
+    if (selectedRole?.isSystem && (selectedRole.name === 'Admin' || selectedRole.name === 'Super Admin')) return;
     setPermissions((prev) =>
       prev.includes(perm) ? prev.filter((p) => p !== perm) : [...prev, perm],
     );
@@ -167,7 +169,7 @@ export default function RolesPage() {
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
-          {user?.isSuperAdmin && (
+          {canManageRoles && (
             <button
               onClick={() => setModalOpen(true)}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-xs transition-colors"
@@ -232,7 +234,7 @@ export default function RolesPage() {
                     </span>
                   </div>
 
-                  {!r.isSystem && user?.isSuperAdmin && (
+                  {!r.isSystem && canManageRoles && (
                     <button
                       type="button"
                       onClick={(e) => {
@@ -275,7 +277,7 @@ export default function RolesPage() {
                   </p>
                 </div>
 
-                {!selectedRole.isSystem && user?.isSuperAdmin && (
+                {!selectedRole.isSystem && canManageRoles && (
                   <button
                     type="button"
                     onClick={handleSavePermissions}
@@ -312,7 +314,7 @@ export default function RolesPage() {
                           {ACTIONS.map((action) => {
                             const permKey = `${resource}:${action}`;
                             const isChecked = hasWildcard || permissions.includes(permKey);
-                            const isSuper = selectedRole.isSystem && selectedRole.name === 'Super Admin';
+                            const isSuper = selectedRole.isSystem && (selectedRole.name === 'Admin' || selectedRole.name === 'Super Admin');
 
                             return (
                               <td key={action} className="py-2.5 px-3 text-center">

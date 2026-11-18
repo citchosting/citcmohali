@@ -1,9 +1,9 @@
 'use client';
 // apps/admin/src/app/(dashboard)/users/page.tsx
 
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useAuth } from '@/contexts/auth-context';
-import { api } from '@/lib/api';
+import { apiRequest, ApiError } from '@/lib/api';
 import {
   Users,
   Plus,
@@ -17,7 +17,11 @@ import {
   AlertCircle,
   RefreshCw,
   Search,
+  Pencil,
+  RotateCcw,
 } from 'lucide-react';
+import { DataTable, ColumnDef, ExtraAction } from '@/components/ui/data-table';
+import { MediaField } from '@/components/media';
 
 interface Role {
   id: string;
@@ -25,75 +29,64 @@ interface Role {
   isSystem: boolean;
 }
 
-interface Site {
-  id: string;
-  name: string;
-  key: string;
-}
-
-interface SiteMembershipItem {
-  siteId: string;
-  site: { name: string; key: string };
-  role: { id: string; name: string };
-}
-
 interface UserItem {
   id: string;
   name: string;
   email: string;
-  isSuperAdmin: boolean;
+  roleId?: string;
+  role?: { id: string; name: string };
+  avatarId?: string | null;
   isActive: boolean;
   twoFactorEnabled: boolean;
   lastLoginAt?: string;
   createdAt: string;
-  memberships: SiteMembershipItem[];
 }
 
 export default function UsersPage() {
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState<UserItem[]>([]);
-  const [sites, setSites] = useState<Site[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  // Create User Modal
+  // Modal State (Create or Edit)
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingUserId, setEditingUserId] = useState<string | null>(null);
   const [form, setForm] = useState({
     name: '',
     email: '',
     password: '',
-    isSuperAdmin: false,
-    siteId: '',
     roleId: '',
+    avatarId: null as string | null,
+    isActive: true,
+    twoFactorEnabled: false,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [resetting2Fa, setResetting2Fa] = useState(false);
+
+  // Check how many active admins exist
+  const activeAdminCount = useMemo(() => {
+    return users.filter((u) => u.isActive && (u.role?.name === 'Admin' || u.roleId === roles.find((r) => r.name === 'Admin')?.id)).length;
+  }, [users, roles]);
 
   async function loadData() {
     setIsLoading(true);
     setError(null);
     try {
-      const [usersData, sitesData, rolesData] = await Promise.all([
-        api.get<UserItem[]>('/admin/users'),
-        api.get<Site[]>('/admin/sites'),
-        api.get<Role[]>('/admin/roles'),
+      const [usersRes, rolesRes] = await Promise.all([
+        apiRequest<{ data: UserItem[] } | UserItem[]>('/admin/users'),
+        apiRequest<Role[]>('/admin/roles'),
       ]);
-      setUsers(usersData);
-      setSites(sitesData);
-      setRoles(rolesData);
-      if (sitesData[0] && !form.siteId) {
-        const firstSite = sitesData[0];
-        const adminRole = rolesData.find((r) => r.name === 'Admin');
-        const firstRole = rolesData[0];
-        setForm((prev) => ({
-          ...prev,
-          siteId: firstSite ? firstSite.id : '',
-          roleId: adminRole ? adminRole.id : firstRole ? firstRole.id : '',
-        }));
-      }
-    } catch (err: any) {
-      setError(err?.message || 'Failed to load users');
+
+      const usersList = Array.isArray(usersRes)
+        ? usersRes
+        : (usersRes as { data: UserItem[] })?.data || [];
+      const rolesList = Array.isArray(rolesRes) ? rolesRes : [];
+
+      setUsers(usersList);
+      setRoles(rolesList);
+    } catch (err: unknown) {
+      setError(err instanceof ApiError ? err.message : 'Failed to load users');
     } finally {
       setIsLoading(false);
     }
@@ -103,78 +96,294 @@ export default function UsersPage() {
     loadData();
   }, []);
 
+  const handleOpenCreate = () => {
+    const adminRole = roles.find((r) => r.name === 'Admin') || roles[0];
+    setEditingUserId(null);
+    setForm({
+      name: '',
+      email: '',
+      password: '',
+      roleId: adminRole?.id || '',
+      avatarId: null,
+      isActive: true,
+      twoFactorEnabled: false,
+    });
+    setModalOpen(true);
+  };
+
+  const handleOpenEdit = (user: UserItem) => {
+    setEditingUserId(user.id);
+    setForm({
+      name: user.name,
+      email: user.email,
+      password: '',
+      roleId: user.roleId || user.role?.id || roles[0]?.id || '',
+      avatarId: user.avatarId || null,
+      isActive: user.isActive,
+      twoFactorEnabled: user.twoFactorEnabled,
+    });
+    setModalOpen(true);
+  };
+
   const handleToggleActive = async (user: UserItem) => {
     if (user.id === currentUser?.id) {
       alert('You cannot deactivate your own account.');
       return;
     }
+    const isAdmin = user.role?.name === 'Admin' || user.roleId === roles.find((r) => r.name === 'Admin')?.id;
+    if (isAdmin && user.isActive && activeAdminCount <= 1) {
+      alert('Cannot deactivate the only remaining Administrator.');
+      return;
+    }
+
     try {
-      await api.patch(`/admin/users/${user.id}/active`, { isActive: !user.isActive });
+      await apiRequest(`/admin/users/${user.id}/active`, {
+        method: 'PATCH',
+        body: { isActive: !user.isActive },
+      });
       await loadData();
-    } catch (err: any) {
-      alert(err?.message || 'Failed to update user status');
+    } catch (err: unknown) {
+      alert(err instanceof ApiError ? err.message : 'Failed to update user status');
     }
   };
 
-  const handleDeleteUser = async (userId: string) => {
-    if (userId === currentUser?.id) {
+  const handleDeleteUser = async (user: UserItem) => {
+    if (user.id === currentUser?.id) {
       alert('You cannot delete your own account.');
       return;
     }
-    if (!confirm('Are you sure you want to delete this user?')) return;
+    const isAdmin = user.role?.name === 'Admin' || user.roleId === roles.find((r) => r.name === 'Admin')?.id;
+    if (isAdmin && activeAdminCount <= 1) {
+      alert('Cannot delete the only remaining Administrator.');
+      return;
+    }
+    if (!confirm(`Are you sure you want to delete user "${user.name}"?`)) return;
+
     try {
-      await api.delete(`/admin/users/${userId}`);
+      await apiRequest(`/admin/users/${user.id}`, { method: 'DELETE' });
       await loadData();
-    } catch (err: any) {
-      alert(err?.message || 'Failed to delete user');
+    } catch (err: unknown) {
+      alert(err instanceof ApiError ? err.message : 'Failed to delete user');
     }
   };
 
-  const handleCreateUser = async (e: React.FormEvent) => {
+  const handleReset2Fa = async () => {
+    if (!editingUserId) return;
+    if (editingUserId === currentUser?.id) {
+      alert('You cannot reset your own 2FA from here. Use your profile settings.');
+      return;
+    }
+    if (!confirm('Are you sure you want to reset two-factor authentication for this user? They will be able to log in with password only.')) {
+      return;
+    }
+    setResetting2Fa(true);
+    try {
+      await apiRequest(`/admin/users/${editingUserId}/reset-2fa`, { method: 'POST' });
+      setForm((prev) => ({ ...prev, twoFactorEnabled: false }));
+      alert('2FA has been reset for this user.');
+      await loadData();
+    } catch (err: unknown) {
+      alert(err instanceof ApiError ? err.message : 'Failed to reset 2FA');
+    } finally {
+      setResetting2Fa(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      await api.post('/admin/users', {
-        name: form.name,
-        email: form.email,
-        password: form.password,
-        isSuperAdmin: form.isSuperAdmin,
-        memberships:
-          form.siteId && form.roleId
-            ? [{ siteId: form.siteId, roleId: form.roleId }]
-            : undefined,
-      });
+      if (editingUserId) {
+        // Edit existing user
+        const isSelf = editingUserId === currentUser?.id;
+        const payload: Record<string, unknown> = {
+          name: form.name,
+          email: form.email,
+          avatarId: form.avatarId,
+        };
+        // Don't allow changing own role or active status
+        if (!isSelf) {
+          payload.roleId = form.roleId;
+          payload.isActive = form.isActive;
+        }
+        if (form.password) {
+          payload.password = form.password;
+        }
+        await apiRequest(`/admin/users/${editingUserId}`, {
+          method: 'PUT',
+          body: payload,
+        });
+      } else {
+        // Create new user
+        if (!form.password) {
+          alert('Password is required when creating a new user.');
+          setIsSubmitting(false);
+          return;
+        }
+        await apiRequest('/admin/users', {
+          method: 'POST',
+          body: {
+            name: form.name,
+            email: form.email,
+            password: form.password,
+            roleId: form.roleId,
+            avatarId: form.avatarId,
+          },
+        });
+      }
+
       setModalOpen(false);
-      setForm({
-        name: '',
-        email: '',
-        password: '',
-        isSuperAdmin: false,
-        siteId: sites[0]?.id || '',
-        roleId: roles[0]?.id || '',
-      });
       await loadData();
-    } catch (err: any) {
-      alert(err?.message || 'Failed to create user');
+    } catch (err: unknown) {
+      alert(err instanceof ApiError ? err.message : 'Failed to save user');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const filteredUsers = users.filter(
-    (u) =>
-      u.name.toLowerCase().includes(search.toLowerCase()) ||
-      u.email.toLowerCase().includes(search.toLowerCase()),
-  );
+  const columns: ColumnDef<UserItem>[] = [
+    {
+      key: 'name',
+      header: 'User',
+      isTitle: true,
+      render: (u) => {
+        const initials = u.name
+          .split(' ')
+          .map((n) => n[0])
+          .join('')
+          .slice(0, 2)
+          .toUpperCase();
+
+        return (
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center shrink-0 overflow-hidden">
+              {u.avatarId ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={`http://localhost:4000/media/${u.avatarId}`}
+                  alt={u.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <span>{initials}</span>
+              )}
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="font-semibold text-slate-900 group-hover:text-blue-600 transition-colors">
+                  {u.name}
+                </span>
+                {u.id === currentUser?.id && (
+                  <span className="text-[10px] bg-blue-100 text-blue-700 font-semibold px-1.5 py-0.2 rounded">
+                    You
+                  </span>
+                )}
+              </div>
+              <span className="text-[11px] text-slate-400 font-mono">{u.email}</span>
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'role',
+      header: 'Role',
+      render: (u) => {
+        const roleName = u.role?.name || roles.find((r) => r.id === u.roleId)?.name || 'Staff';
+        const isAdm = roleName === 'Admin';
+        return (
+          <span
+            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-semibold text-[11px] ${
+              isAdm
+                ? 'bg-purple-50 text-purple-700 border border-purple-200'
+                : 'bg-blue-50 text-blue-700 border border-blue-200'
+            }`}
+          >
+            <Shield className="w-3 h-3" />
+            <span>{roleName}</span>
+          </span>
+        );
+      },
+    },
+    {
+      key: 'twoFactorEnabled',
+      header: '2FA',
+      render: (u) => (
+        <span
+          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+            u.twoFactorEnabled
+              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+              : 'bg-slate-100 text-slate-500'
+          }`}
+        >
+          <KeyRound className="w-3 h-3" />
+          <span>{u.twoFactorEnabled ? 'Enabled' : 'Disabled'}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'isActive',
+      header: 'Status',
+      render: (u) => (
+        <button
+          type="button"
+          onClick={() => handleToggleActive(u)}
+          disabled={u.id === currentUser?.id}
+          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold transition-colors ${
+            u.isActive
+              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+              : 'bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-200'
+          } ${u.id === currentUser?.id ? 'cursor-default opacity-80' : 'cursor-pointer'}`}
+          title={u.id === currentUser?.id ? 'Cannot change your own status' : 'Click to toggle active state'}
+        >
+          {u.isActive ? (
+            <>
+              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+              <span>Active</span>
+            </>
+          ) : (
+            <>
+              <XCircle className="w-3 h-3 text-slate-400" />
+              <span>Disabled</span>
+            </>
+          )}
+        </button>
+      ),
+    },
+    {
+      key: 'createdAt',
+      header: 'Created At',
+      render: (u) => (
+        <span className="text-slate-400 font-mono text-[11px]">
+          {new Date(u.createdAt).toLocaleDateString()}
+        </span>
+      ),
+    },
+  ];
+
+  const extraActions: ExtraAction<UserItem>[] = [
+    {
+      label: 'Delete',
+      icon: Trash2,
+      variant: 'danger',
+      hidden: (u) => u.id === currentUser?.id,
+      onClick: handleDeleteUser,
+    },
+  ];
+
+  const isSelfEditing = editingUserId === currentUser?.id;
 
   return (
     <div className="space-y-6">
       {/* Header bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Users & Staff</h1>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+            <Users className="w-5 h-5 text-blue-600" />
+            <span>Users & Roles</span>
+          </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Manage administrative team members, roles, site access memberships and security policies.
+            Manage administrative team members, system roles, and login access.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -185,15 +394,13 @@ export default function UsersPage() {
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
-          {currentUser?.isSuperAdmin && (
-            <button
-              onClick={() => setModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-xs transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Staff User</span>
-            </button>
-          )}
+          <button
+            onClick={handleOpenCreate}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Staff User</span>
+          </button>
         </div>
       </div>
 
@@ -204,288 +411,149 @@ export default function UsersPage() {
         </div>
       )}
 
-      {/* Filter / Search Bar */}
-      <div className="flex items-center gap-3">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search users by name or email..."
-            className="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-        <span className="text-xs text-slate-500 font-medium">
-          {filteredUsers.length} user{filteredUsers.length !== 1 ? 's' : ''} found
-        </span>
-      </div>
+      <DataTable
+        data={users}
+        columns={columns}
+        loading={isLoading}
+        onEdit={handleOpenEdit}
+        extraActions={extraActions}
+        emptyMessage="No users found"
+        searchable
+      />
 
-      {/* Users Table */}
-      <div className="bg-white rounded-xl border border-slate-200/90 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[10px]">
-                <th className="py-3 px-4">User</th>
-                <th className="py-3 px-4">Role / Scope</th>
-                <th className="py-3 px-4">Site Access</th>
-                <th className="py-3 px-4">Security</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-slate-700">
-              {filteredUsers.map((u) => {
-                const initials = u.name
-                  .split(' ')
-                  .map((n) => n[0])
-                  .join('')
-                  .slice(0, 2)
-                  .toUpperCase();
-
-                return (
-                  <tr key={u.id} className="hover:bg-slate-50/60 transition-colors">
-                    {/* User info */}
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center shrink-0">
-                          {initials}
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-semibold text-slate-900">{u.name}</span>
-                            {u.id === currentUser?.id && (
-                              <span className="text-[10px] bg-blue-100 text-blue-700 font-semibold px-1.5 py-0.2 rounded">
-                                You
-                              </span>
-                            )}
-                          </div>
-                          <span className="text-[11px] text-slate-400 font-mono">{u.email}</span>
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Role / Scope */}
-                    <td className="py-3 px-4">
-                      {u.isSuperAdmin ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 font-semibold text-[11px]">
-                          <Shield className="w-3 h-3 text-purple-600" />
-                          <span>Global Super Admin</span>
-                        </span>
-                      ) : (
-                        <span className="text-slate-600 font-medium">
-                          {u.memberships[0]?.role.name || 'Staff Member'}
-                        </span>
-                      )}
-                    </td>
-
-                    {/* Site Access */}
-                    <td className="py-3 px-4">
-                      {u.isSuperAdmin ? (
-                        <span className="text-slate-500 font-medium italic">All Sites (Global)</span>
-                      ) : u.memberships.length > 0 ? (
-                        <div className="flex flex-wrap gap-1">
-                          {u.memberships.map((m) => (
-                            <span
-                              key={m.siteId}
-                              className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px]"
-                            >
-                              {m.site.name}
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-slate-400 text-[11px]">No sites assigned</span>
-                      )}
-                    </td>
-
-                    {/* Security: 2FA */}
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-1 text-[11px]">
-                        {u.twoFactorEnabled ? (
-                          <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-medium">
-                            2FA Enabled
-                          </span>
-                        ) : (
-                          <span className="text-slate-400">Password only</span>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* Status */}
-                    <td className="py-3 px-4">
-                      <button
-                        type="button"
-                        onClick={() => handleToggleActive(u)}
-                        disabled={!currentUser?.isSuperAdmin || u.id === currentUser?.id}
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-medium text-[11px] transition-colors ${
-                          u.isActive
-                            ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                            : 'bg-red-50 text-red-700 hover:bg-red-100'
-                        }`}
-                      >
-                        {u.isActive ? (
-                          <>
-                            <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                            <span>Active</span>
-                          </>
-                        ) : (
-                          <>
-                            <XCircle className="w-3 h-3 text-red-500" />
-                            <span>Inactive</span>
-                          </>
-                        )}
-                      </button>
-                    </td>
-
-                    {/* Actions */}
-                    <td className="py-3 px-4 text-right">
-                      {currentUser?.isSuperAdmin && u.id !== currentUser?.id && (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteUser(u.id)}
-                          className="p-1 rounded text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                          title="Delete user"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* CREATE USER MODAL */}
+      {/* User Create / Edit Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Add Staff User</h3>
-                <p className="text-xs text-slate-500">Create an administrative account</p>
-              </div>
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+              <h2 className="text-base font-bold text-slate-900">
+                {editingUserId ? 'Edit Staff User' : 'Add New Staff User'}
+              </h2>
               <button
+                type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-700"
+                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateUser} className="p-6 space-y-4">
+            <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Full Name *
-                </label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
                 <input
                   type="text"
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="e.g. John Doe"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 outline-hidden"
+                  placeholder="e.g. Sarah Connor"
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Email Address *
-                </label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Email Address *</label>
                 <input
                   type="email"
                   required
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  placeholder="e.g. john@citc.in"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 outline-hidden"
+                  placeholder="user@citc.in"
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">System Role *</label>
+                <select
+                  value={form.roleId}
+                  onChange={(e) => setForm({ ...form, roleId: e.target.value })}
+                  disabled={isSelfEditing}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
+                >
+                  {roles.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name} {r.isSystem ? '(System)' : ''}
+                    </option>
+                  ))}
+                </select>
+                {isSelfEditing && (
+                  <p className="text-[11px] text-slate-400 mt-1">You cannot modify your own role.</p>
+                )}
+              </div>
+
+              <div>
+                <MediaField
+                  label="User Profile Avatar"
+                  value={form.avatarId}
+                  onChange={(id) => setForm({ ...form, avatarId: id })}
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Initial Password *
+                  Password {editingUserId ? '(Leave blank to keep unchanged)' : '*'}
                 </label>
                 <input
                   type="password"
-                  required
-                  minLength={8}
+                  required={!editingUserId}
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder="Minimum 8 characters"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 outline-hidden"
+                  placeholder={editingUserId ? '••••••••' : 'Enter strong password'}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
                 />
               </div>
 
-              <div className="flex items-center gap-2 pt-1">
+              <div className="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                <div>
+                  <span className="text-xs font-bold text-slate-800">Account Active</span>
+                  <p className="text-[11px] text-slate-500">Allow this user to sign in to the CMS</p>
+                </div>
                 <input
                   type="checkbox"
-                  id="isSuperAdmin"
-                  checked={form.isSuperAdmin}
-                  onChange={(e) => setForm({ ...form, isSuperAdmin: e.target.checked })}
-                  className="h-4 w-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300"
+                  checked={form.isActive}
+                  onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+                  disabled={isSelfEditing}
+                  className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
                 />
-                <label htmlFor="isSuperAdmin" className="text-xs text-slate-700 font-semibold">
-                  Grant Global Super Administrator Access
-                </label>
               </div>
 
-              {!form.isSuperAdmin && (
-                <div className="grid grid-cols-2 gap-3 pt-2">
+              {/* 2FA Reset Button */}
+              {editingUserId && form.twoFactorEnabled && !isSelfEditing && (
+                <div className="flex items-center justify-between p-3 bg-amber-50 border border-amber-200 rounded-xl">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Assigned Site
-                    </label>
-                    <select
-                      value={form.siteId}
-                      onChange={(e) => setForm({ ...form, siteId: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white outline-hidden"
-                    >
-                      {sites.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.name}
-                        </option>
-                      ))}
-                    </select>
+                    <span className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                      <KeyRound className="w-3.5 h-3.5 text-amber-600" />
+                      <span>2FA Enabled</span>
+                    </span>
+                    <p className="text-[11px] text-amber-700">Reset 2FA if the staff member lost their authenticator app</p>
                   </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Site Role
-                    </label>
-                    <select
-                      value={form.roleId}
-                      onChange={(e) => setForm({ ...form, roleId: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white outline-hidden"
-                    >
-                      {roles.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={handleReset2Fa}
+                    disabled={resetting2Fa}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition-colors shadow-xs"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>{resetting2Fa ? 'Resetting...' : 'Reset 2FA'}</span>
+                  </button>
                 </div>
               )}
 
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-2">
+              <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 border border-slate-200 text-slate-700 rounded-lg text-xs font-medium hover:bg-slate-50"
+                  className="px-4 py-2 border rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold shadow-xs disabled:opacity-50"
+                  className="px-5 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 disabled:opacity-50 shadow-xs"
                 >
-                  {isSubmitting ? 'Creating User...' : 'Create Account'}
+                  {isSubmitting ? 'Saving...' : editingUserId ? 'Update User' : 'Create User'}
                 </button>
               </div>
             </form>

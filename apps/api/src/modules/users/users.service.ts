@@ -168,6 +168,18 @@ export class UsersService {
     });
   }
 
+  async resetUser2Fa(id: string) {
+    const user = await prisma.user.findUnique({ where: { id } });
+    if (!user) throw new NotFoundException(`User ${id} not found`);
+    return prisma.user.update({
+      where: { id },
+      data: {
+        twoFactorEnabled: false,
+        twoFactorSecret: null,
+      },
+    });
+  }
+
   async deleteUser(id: string) {
     await this.getUser(id);
     await this.assertNotLastActiveAdmin(id, 'delete');

@@ -37,7 +37,7 @@ export class RevalidateService {
   }
 
   async revalidateSite(siteId: string): Promise<boolean> {
-    return this.revalidateTags([`site:${siteId}`]);
+    return this.revalidateTags([`site:${siteId}`, 'site-context']);
   }
 }
 

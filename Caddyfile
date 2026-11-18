@@ -1,17 +1,8 @@
 {
   email {$ACME_EMAIL}
-  on_demand_tls {
-    ask http://api:4000/internal/tls-ask
-  }
 }
 
-{$ADMIN_HOST} {
-  encode zstd gzip
-  reverse_proxy admin:3001
-}
-
-https:// {
-  tls { on_demand }
+{$SITE_DOMAIN}, www.{$SITE_DOMAIN} {
   encode zstd gzip
 
   # Block private files completely (404)
@@ -36,3 +27,7 @@ https:// {
   }
 }
 
+{$ADMIN_HOST} {
+  encode zstd gzip
+  reverse_proxy admin:3001
+}

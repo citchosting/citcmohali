@@ -54,25 +54,32 @@ export class PublicService {
     return siteId;
   }
 
-  async getSiteContext(host: string): Promise<SiteContextResponse> {
-    const siteId = await this.resolveSiteIdByHost(host);
-
-    if (!siteId) {
-      throw new NotFoundException(`Site not found for host: ${host}`);
+  async getSiteContext(siteIdOrHost?: string): Promise<SiteContextResponse> {
+    let site = null;
+    if (siteIdOrHost && !siteIdOrHost.includes('.') && !siteIdOrHost.includes(':') && siteIdOrHost !== 'localhost') {
+      site = await prisma.site.findUnique({
+        where: { id: siteIdOrHost },
+        include: {
+          settings: true,
+          menus: true,
+          locations: true,
+        },
+      });
     }
 
-    // 3. Fetch full Site data
-    const site = await prisma.site.findUnique({
-      where: { id: siteId },
-      include: {
-        settings: true,
-        menus: true,
-        locations: true,
-      },
-    });
+    if (!site) {
+      site = await prisma.site.findFirst({
+        where: { deletedAt: null },
+        include: {
+          settings: true,
+          menus: true,
+          locations: true,
+        },
+      });
+    }
 
     if (!site) {
-      throw new NotFoundException(`Site record not found for id: ${siteId}`);
+      throw new NotFoundException('Site record not found');
     }
 
     // 4. Resolve active theme

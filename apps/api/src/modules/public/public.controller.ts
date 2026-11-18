@@ -23,9 +23,7 @@ export class PublicController {
     @Query('host') hostQuery?: string,
     @Headers('x-site-host') hostHeader?: string,
   ) {
-    const host = hostQuery || hostHeader || 'localhost';
-    if (!host) throw new BadRequestException('Host is required');
-    return this.publicService.getSiteContext(host);
+    return this.publicService.getSiteContext(hostQuery || hostHeader);
   }
 
   @Public()

@@ -28,6 +28,9 @@ const envSchema = z.object({
 
   // App URLs
   APP_URL_ADMIN: z.string().url(),
+  SITE_URL: z.string().url().default('http://localhost:3000'),
+  SITE_DOMAIN: z.string().default('localhost'),
+  ADMIN_URL: z.string().url().optional(),
   API_INTERNAL_URL: z.string().url().default('http://localhost:4000'),
   WEB_INTERNAL_URL: z.string().url().default('http://localhost:3000'),
 

@@ -67,6 +67,8 @@ services:
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       UPLOAD_DIR: /data/uploads
       SERVE_UPLOADS: "false"
+      SITE_URL: ${SITE_URL}
+      SITE_DOMAIN: ${SITE_DOMAIN}
     volumes:
       - uploads:/data/uploads
     depends_on:
@@ -123,6 +125,8 @@ services:
     environment:
       NODE_ENV: production
       API_INTERNAL_URL: http://api:4000
+      SITE_URL: ${SITE_URL}
+      SITE_DOMAIN: ${SITE_DOMAIN}
     depends_on:
       api:
         condition: service_healthy
@@ -163,6 +167,7 @@ services:
     environment:
       ACME_EMAIL: ${ACME_EMAIL}
       ADMIN_HOST: ${ADMIN_HOST}
+      SITE_DOMAIN: ${SITE_DOMAIN}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -219,3 +224,4 @@ volumes:
 networks:
   internal:
     driver: bridge
+

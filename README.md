@@ -121,13 +121,43 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 ---
 
-## Adding a New Domain / Site
+## Deploying for Another Domain
 
-1. In the admin panel → **System → Sites** → **New Site**
-2. Enter site name, key (e.g. `newclient`) and choose a theme
-3. Add a domain under **System → Sites → [Site] → Domains**
-4. Point the DNS A record for that domain to your VPS IP
-5. Caddy will automatically issue a TLS certificate on the first request
+CITC Sapphire follows a **single-website deployment model**: each deployment serves one website with a dedicated database and admin panel.
+
+To deploy CITC Sapphire for a new domain / website:
+
+1. **Clone the repository** on your target server:
+   ```bash
+   git clone <repo-url> /var/www/my-new-site
+   cd /var/www/my-new-site
+   ```
+
+2. **Configure environment variables**:
+   ```bash
+   cp .env.example .env
+   pnpm gen:secrets
+   ```
+   Set your domain details in `.env`:
+   ```env
+   SITE_URL=https://myclient.com
+   SITE_DOMAIN=myclient.com
+   ADMIN_HOST=admin.myclient.com
+   APP_URL_ADMIN=https://admin.myclient.com
+   ACME_EMAIL=admin@myclient.com
+   ```
+
+3. **Deploy database and start production stack**:
+   ```bash
+   docker compose -f docker-compose.prod.yml up -d --build
+   docker compose -f docker-compose.prod.yml run --rm api node dist/seed.js --minimal
+   ```
+
+4. **Point DNS**:
+   - Point `myclient.com` and `www.myclient.com` A records to your server IP.
+   - Point `admin.myclient.com` A record to your server IP.
+   - Caddy automatically provisions Let's Encrypt TLS certificates.
+   - Log in at `https://admin.myclient.com` and start customizing pages, themes, and content!
 
 ---
 

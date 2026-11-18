@@ -1,5 +1,4 @@
 // apps/web/src/lib/site-context.ts
-import { headers } from 'next/headers';
 import type { ThemeTokens } from '@citc/theme';
 import { PRESET_SAPPHIRE_CORPORATE } from '@citc/theme';
 
@@ -104,21 +103,17 @@ export interface SiteContextData {
 }
 
 export async function getSiteContext(): Promise<SiteContextData> {
-  const headersList = await headers();
-  const host = headersList.get('host') || 'localhost';
-
   const apiUrl = process.env.API_INTERNAL_URL || 'http://localhost:4000';
   const apiToken = process.env.PUBLIC_API_TOKEN || '';
 
   try {
-    const res = await fetch(`${apiUrl}/public/site-context?host=${encodeURIComponent(host)}`, {
+    const res = await fetch(`${apiUrl}/public/site-context`, {
       headers: {
-        Authorization: `Bearer ${apiToken}`,
-        'X-Site-Host': host,
+        ...(apiToken ? { Authorization: `Bearer ${apiToken}` } : {}),
       },
       next: {
         // Tag will be revalidated via /api/revalidate on theme/settings update
-        tags: [`site-host:${host}`],
+        tags: ['site-context'],
         revalidate: 3600, // Fallback revalidation: 1 hour
       },
     });

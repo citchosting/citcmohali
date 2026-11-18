@@ -4,6 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/auth-context';
 import { apiRequest, ApiError } from '@/lib/api';
+import { MediaField } from '@/components/media/MediaField';
 import {
   Settings as SettingsIcon,
   Globe,
@@ -392,41 +393,33 @@ export default function SettingsPage() {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        Logo (Light Background) URL
-                      </label>
-                      <input
-                        type="text"
-                        value={general.logoLightUrl}
-                        onChange={(e) => setGeneral({ ...general, logoLightUrl: e.target.value })}
-                        placeholder="/uploads/... or https://..."
-                        className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      />
-                    </div>
+                    <MediaField
+                      label="Logo (Light Background)"
+                      value={general.logoLightUrl}
+                      onChange={(id) => setGeneral({ ...general, logoLightUrl: id || '' })}
+                      accept="image"
+                      aspectHint="any"
+                      helperText="Displayed on light surfaces (e.g. navbar header)"
+                    />
 
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        Logo (Dark Background) URL
-                      </label>
-                      <input
-                        type="text"
-                        value={general.logoDarkUrl}
-                        onChange={(e) => setGeneral({ ...general, logoDarkUrl: e.target.value })}
-                        placeholder="/uploads/... or https://..."
-                        className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                      />
-                    </div>
+                    <MediaField
+                      label="Logo (Dark Background)"
+                      value={general.logoDarkUrl}
+                      onChange={(id) => setGeneral({ ...general, logoDarkUrl: id || '' })}
+                      accept="image"
+                      aspectHint="any"
+                      helperText="Displayed on dark backgrounds and sticky dark headers"
+                    />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Favicon URL</label>
-                    <input
-                      type="text"
+                    <MediaField
+                      label="Site Favicon"
                       value={general.faviconUrl}
-                      onChange={(e) => setGeneral({ ...general, faviconUrl: e.target.value })}
-                      placeholder="/favicon.ico"
-                      className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      onChange={(id) => setGeneral({ ...general, faviconUrl: id || '' })}
+                      accept="image"
+                      aspectHint="1:1"
+                      helperText="Square 32×32 or 64×64 PNG/ICO/SVG icon shown in browser tabs"
                     />
                   </div>
                 </div>

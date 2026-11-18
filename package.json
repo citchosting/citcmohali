@@ -24,6 +24,7 @@
     "db:studio": "cd packages/db && pnpm prisma studio",
     "media:regenerate": "node apps/api/dist/cli/media-regenerate.js",
     "media:verify": "node apps/api/dist/cli/media-verify.js",
+    "media:migrate-urls": "pnpm --filter @citc/db exec tsx --env-file=../../.env ../../scripts/media-migrate-urls.ts",
     "prod:local": "docker compose -f docker-compose.prod.yml --env-file .env.prodlocal up --build",
     "gen:secrets": "node scripts/gen-secrets.mjs"
   },

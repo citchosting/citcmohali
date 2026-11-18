@@ -16,6 +16,8 @@ import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
 import Image from '@tiptap/extension-image';
 import { cleanPastedHtml } from './paste-cleanup';
+import { api } from '@/lib/api';
+import { MediaLibraryModal } from '@/components/media/MediaLibraryModal';
 import {
   Bold,
   Italic,
@@ -62,6 +64,7 @@ export function CitcEditor({
   const [slashQuery, setSlashQuery] = useState('');
   const [slashIndex, setSlashIndex] = useState(0);
   const [h4Warning, setH4Warning] = useState(false);
+  const [showMediaLibrary, setShowMediaLibrary] = useState(false);
 
   // Setup extensions based on profile
   const extensions = [
@@ -101,6 +104,73 @@ export function CitcEditor({
     editorProps: {
       transformPastedHTML(html) {
         return cleanPastedHtml(html);
+      },
+      handleDrop: (view, event) => {
+        const hasFiles = event.dataTransfer?.files?.length;
+        if (hasFiles) {
+          const file = event.dataTransfer?.files[0];
+          if (file && file.type.startsWith('image/')) {
+            event.preventDefault();
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('folder', 'editor');
+            api
+              .upload<any>('/admin/media/upload', formData)
+              .then((res) => {
+                const item = res.data || res;
+                const url =
+                  item.url ||
+                  item.variants?.[0]?.url ||
+                  `/uploads/editor/${item.filename}`;
+                const imageNode = view.state.schema.nodes.image;
+                if (imageNode) {
+                  view.dispatch(
+                    view.state.tr.replaceSelectionWith(
+                      imageNode.create({
+                        src: url,
+                        alt: item.alt || item.filename,
+                      }),
+                    ),
+                  );
+                }
+              })
+              .catch((err) => console.error('Image drop upload failed:', err));
+            return true;
+          }
+        }
+        return false;
+      },
+      handlePaste: (view, event) => {
+        const file = event.clipboardData?.files?.[0];
+        if (file && file.type.startsWith('image/')) {
+          event.preventDefault();
+          const formData = new FormData();
+          formData.append('file', file);
+          formData.append('folder', 'editor');
+          api
+            .upload<any>('/admin/media/upload', formData)
+            .then((res) => {
+              const item = res.data || res;
+              const url =
+                item.url ||
+                item.variants?.[0]?.url ||
+                `/uploads/editor/${item.filename}`;
+              const imageNode = view.state.schema.nodes.image;
+              if (imageNode) {
+                view.dispatch(
+                  view.state.tr.replaceSelectionWith(
+                    imageNode.create({
+                      src: url,
+                      alt: item.alt || item.filename,
+                    }),
+                  ),
+                );
+              }
+            })
+            .catch((err) => console.error('Image paste upload failed:', err));
+          return true;
+        }
+        return false;
       },
       attributes: {
         class:
@@ -201,13 +271,10 @@ export function CitcEditor({
               editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
           },
           {
-            title: 'Image from URL',
-            description: 'Embed an image with caption',
+            title: 'Image / Media Asset',
+            description: 'Insert an image from library or upload',
             icon: <ImageIcon className="w-4 h-4 text-amber-600" />,
-            action: () => {
-              const url = window.prompt('Enter image URL:');
-              if (url) editor.chain().focus().setImage({ src: url }).run();
-            },
+            action: () => setShowMediaLibrary(true),
           },
         ]
       : []),
@@ -352,7 +419,7 @@ export function CitcEditor({
               </>
             )}
 
-            {/* Link & Highlight */}
+            {/* Link & Highlight & Image */}
             <button
               type="button"
               onClick={handleLinkPrompt}
@@ -374,6 +441,15 @@ export function CitcEditor({
               aria-label="Highlight"
             >
               <Sparkles className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowMediaLibrary(true)}
+              className="p-1.5 rounded hover:bg-slate-200 transition-colors text-slate-700"
+              title="Insert Image / Asset"
+              aria-label="Insert Image"
+            >
+              <ImageIcon className="w-3.5 h-3.5 text-blue-600" />
             </button>
           </div>
 
@@ -409,6 +485,26 @@ export function CitcEditor({
         <span>Type <kbd className="px-1 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px]">Ctrl+B</kbd> for bold, <kbd className="px-1 py-0.5 bg-white border border-slate-300 rounded font-mono text-[10px]">Ctrl+I</kbd> for italic</span>
         <span>Profile: <strong className="text-slate-600 uppercase font-semibold">{profile}</strong></span>
       </div>
+
+      {/* Media Library Picker Modal */}
+      {showMediaLibrary && (
+        <MediaLibraryModal
+          accept="image"
+          onSelect={(media) => {
+            const url =
+              media.url ||
+              (media.variants && media.variants[0]?.url) ||
+              `/uploads/library/${media.filename}`;
+            editor
+              .chain()
+              .focus()
+              .setImage({ src: url, alt: media.alt || media.filename })
+              .run();
+            setShowMediaLibrary(false);
+          }}
+          onClose={() => setShowMediaLibrary(false)}
+        />
+      )}
     </div>
   );
 }

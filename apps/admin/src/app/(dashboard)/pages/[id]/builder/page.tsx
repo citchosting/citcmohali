@@ -5,6 +5,7 @@ import React, { useState, useEffect, use } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/auth-context';
 import { apiRequest, ApiError } from '@/lib/api';
+import { MediaField } from '@/components/media/MediaField';
 import {
   SECTION_DEFINITIONS,
   DEFAULT_SECTION_SETTINGS,
@@ -857,6 +858,30 @@ export default function PageBuilderPage({ params }: { params: Promise<{ id: stri
                         <option value="image">Background Image</option>
                       </select>
                     </div>
+
+                    {selectedSection.settings?.background?.type === 'image' && (
+                      <div className="pt-1">
+                        <MediaField
+                          label="Background Image Asset"
+                          value={selectedSection.settings?.background?.imageUrl || null}
+                          onChange={(id) =>
+                            updateSelectedSection((s) => ({
+                              ...s,
+                              settings: {
+                                ...s.settings,
+                                background: {
+                                  ...s.settings?.background,
+                                  type: 'image',
+                                  imageUrl: id || undefined,
+                                },
+                              },
+                            }))
+                          }
+                          accept="image"
+                          aspectHint="16:9"
+                        />
+                      </div>
+                    )}
 
                     {/* Padding Top & Bottom */}
                     <div className="grid grid-cols-2 gap-2">

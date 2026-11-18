@@ -2,6 +2,7 @@
 // apps/admin/src/components/admin/seo-panel.tsx
 import React, { useState } from 'react';
 import { SeoSchema } from '@citc/shared';
+import { MediaField } from '@/components/media/MediaField';
 import {
   Globe,
   Share2,
@@ -317,6 +318,17 @@ export function SeoPanel({
                 onChange={(e) => updateField('ogTitle', e.target.value)}
                 placeholder={effectiveTitle}
                 className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900"
+              />
+            </div>
+
+            <div className="pt-2">
+              <MediaField
+                label="OpenGraph Social Share Image"
+                value={value.ogImageId || value.ogImageUrl || ''}
+                onChange={(id) => updateField('ogImageId', id || '')}
+                accept="image"
+                aspectHint="16:9"
+                helperText="Recommended dimension: 1200×630px for social previews"
               />
             </div>
           </div>

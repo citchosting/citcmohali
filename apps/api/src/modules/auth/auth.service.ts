@@ -191,54 +191,30 @@ export class AuthService {
         id: true,
         email: true,
         name: true,
-        isSuperAdmin: true,
+        roleId: true,
+        role: {
+          select: {
+            id: true,
+            name: true,
+            permissions: true,
+          },
+        },
         twoFactorEnabled: true,
       },
     });
     if (!user) throw new NotFoundException('User not found');
 
-    const memberships = await prisma.siteMembership.findMany({
-      where: { userId: user.id },
-      include: {
-        site: { select: { id: true, key: true, name: true } },
-        role: { select: { id: true, name: true, permissions: true } },
-      },
-    });
-
-    const userMemberships = memberships.map((m) => ({
-      siteId: m.siteId,
-      siteKey: m.site.key,
-      siteName: m.site.name,
-      roleName: m.role.name,
-      permissions: m.role.permissions,
-    }));
-
-    if (user.isSuperAdmin) {
-      const allSites = await prisma.site.findMany({
-        select: { id: true, key: true, name: true },
-        orderBy: { name: 'asc' },
-      });
-      const existingSiteIds = new Set(userMemberships.map((m) => m.siteId));
-      for (const s of allSites) {
-        if (!existingSiteIds.has(s.id)) {
-          userMemberships.push({
-            siteId: s.id,
-            siteKey: s.key,
-            siteName: s.name,
-            roleName: 'Super Administrator',
-            permissions: ['*'],
-          });
-        }
-      }
-    }
+    const isAdmin = user.role?.name === 'Admin';
+    const permissions = isAdmin ? ['*'] : user.role?.permissions || [];
 
     return {
       id: user.id,
       email: user.email,
       name: user.name,
-      isSuperAdmin: user.isSuperAdmin,
+      roleId: user.roleId,
+      roleName: user.role?.name || null,
+      permissions,
       twoFactorEnabled: user.twoFactorEnabled,
-      memberships: userMemberships,
     };
   }
 

@@ -31,8 +31,7 @@ export class AuditController {
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
   ) {
-    // If super admin and no specific site query, allow viewing all sites
-    const scopedSiteId = user.isSuperAdmin ? undefined : site?.id;
+    const scopedSiteId = site?.id;
 
     const res = await this.auditService.listAuditLogs(scopedSiteId, {
       entityType,

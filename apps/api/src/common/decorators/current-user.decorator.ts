@@ -5,9 +5,8 @@ export interface AuthUser {
   id: string;
   email: string;
   name: string;
-  isSuperAdmin: boolean;
-  roleId?: string;
-  roleName?: string;
+  roleId?: string | null;
+  roleName?: string | null;
   permissions: string[];
 }
 

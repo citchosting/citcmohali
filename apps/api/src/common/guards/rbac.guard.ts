@@ -41,8 +41,8 @@ export class RbacGuard implements CanActivate {
       });
     }
 
-    // Super admin bypasses all permission checks
-    if (user.isSuperAdmin || (user.permissions && user.permissions.includes('*'))) {
+    // Admin role bypasses all permission checks
+    if (user.roleName === 'Admin' || (user.permissions && user.permissions.includes('*'))) {
       return true;
     }
 

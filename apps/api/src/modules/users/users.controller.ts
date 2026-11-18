@@ -10,13 +10,11 @@ import {
   Body,
   Query,
   UseGuards,
-  NotFoundException,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '../../common/guards/auth.guard.js';
 import { RbacGuard } from '../../common/guards/rbac.guard.js';
 import { Permissions } from '../../common/decorators/permissions.decorator.js';
-import { CurrentUser, type AuthUser } from '../../common/decorators/current-user.decorator.js';
 import { UsersService } from './users.service.js';
 
 @ApiTags('users')
@@ -27,11 +25,8 @@ export class UsersController {
 
   @Get()
   @Permissions('users.read')
-  async list(
-    @Query('siteId') siteId?: string,
-    @Query('search') search?: string,
-  ) {
-    const users = await this.usersService.listUsers(siteId, search);
+  async list(@Query('search') search?: string) {
+    const users = await this.usersService.listUsers(search);
     return { data: users };
   }
 
@@ -45,20 +40,15 @@ export class UsersController {
   @Post()
   @Permissions('users.write')
   async create(
-    @CurrentUser() currentUser: AuthUser,
     @Body()
     body: {
       name: string;
       email: string;
       password?: string;
-      isSuperAdmin?: boolean;
-      siteId?: string;
       roleId?: string;
+      avatarId?: string;
     },
   ) {
-    if (body.isSuperAdmin && !currentUser.isSuperAdmin) {
-      throw new NotFoundException('Only Super Admin can grant Super Admin privileges');
-    }
     const user = await this.usersService.createUser(body);
     return { data: user };
   }
@@ -66,20 +56,17 @@ export class UsersController {
   @Put(':id')
   @Permissions('users.write')
   async update(
-    @CurrentUser() currentUser: AuthUser,
     @Param('id') id: string,
     @Body()
     body: {
       name?: string;
       email?: string;
-      isSuperAdmin?: boolean;
-      siteId?: string;
       roleId?: string;
+      avatarId?: string;
+      isActive?: boolean;
+      password?: string;
     },
   ) {
-    if (body.isSuperAdmin && !currentUser.isSuperAdmin) {
-      throw new NotFoundException('Only Super Admin can grant Super Admin privileges');
-    }
     const user = await this.usersService.updateUser(id, body);
     return { data: user };
   }
@@ -94,13 +81,6 @@ export class UsersController {
       const user = await this.usersService.updateUser(id, { isActive });
       return { data: user };
     }
-    const user = await this.usersService.toggleUserActive(id);
-    return { data: user };
-  }
-
-  @Patch(':id/toggle-active')
-  @Permissions('users.write')
-  async toggleActive(@Param('id') id: string) {
     const user = await this.usersService.toggleUserActive(id);
     return { data: user };
   }

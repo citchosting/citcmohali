@@ -25,17 +25,12 @@ async function main() {
     'categories', 'tags', 'team', 'testimonials', 'clients', 'faqs',
     'technologies', 'pricing', 'locations', 'jobs', 'applications', 'menus',
     'media', 'forms', 'submissions', 'themes', 'settings', 'seo', 'redirects',
-    'users', 'roles', 'sites', 'audit', 'newsletter', 'scripts',
+    'users', 'roles', 'audit', 'newsletter', 'scripts',
   ];
 
   const actions = ['read', 'write', 'publish', 'delete'];
 
-  const superAdminPermissions = allResources.flatMap((r) =>
-    actions.map((a) => `${r}.${a}`),
-  );
-
   const adminPermissions = allResources
-    .filter((r) => !['sites', 'domains', 'scripts'].includes(r))
     .flatMap((r) => actions.map((a) => `${r}.${a}`));
 
   const editorResources = [
@@ -65,13 +60,15 @@ async function main() {
   ];
 
   const roles = [
-    { name: 'Super Admin', permissions: superAdminPermissions, isSystem: true },
     { name: 'Admin', permissions: adminPermissions, isSystem: true },
     { name: 'Editor', permissions: editorPermissions, isSystem: true },
     { name: 'Author', permissions: authorPermissions, isSystem: true },
     { name: 'SEO Manager', permissions: seoManagerPermissions, isSystem: true },
     { name: 'HR', permissions: hrPermissions, isSystem: true },
   ];
+
+  // Remove legacy Super Admin role if present
+  await prisma.role.deleteMany({ where: { name: 'Super Admin' } });
 
   const roleMap: Record<string, string> = {};
   for (const role of roles) {
@@ -94,19 +91,19 @@ async function main() {
     type: argon2.argon2id,
   });
 
-  const superAdminUser = await prisma.user.upsert({
+  const adminUser = await prisma.user.upsert({
     where: { email: adminEmail },
     update: {
       passwordHash: adminPasswordHash,
-      isSuperAdmin: true,
+      roleId: roleMap['Admin']!,
       isActive: true,
-      name: 'CITC Super Administrator',
+      name: 'CITC Administrator',
     },
     create: {
       email: adminEmail,
       passwordHash: adminPasswordHash,
-      name: 'CITC Super Administrator',
-      isSuperAdmin: true,
+      name: 'CITC Administrator',
+      roleId: roleMap['Admin']!,
       isActive: true,
     },
   });
@@ -115,7 +112,7 @@ async function main() {
     where: { email: 'editor@citc.in' },
     update: {
       passwordHash: adminPasswordHash,
-      isSuperAdmin: false,
+      roleId: roleMap['Editor']!,
       isActive: true,
       name: 'Content Lead Editor',
     },
@@ -123,7 +120,7 @@ async function main() {
       email: 'editor@citc.in',
       passwordHash: adminPasswordHash,
       name: 'Content Lead Editor',
-      isSuperAdmin: false,
+      roleId: roleMap['Editor']!,
       isActive: true,
     },
   });
@@ -370,52 +367,41 @@ async function main() {
   }
 
   // -------------------------------------------------------------------------
-  // 4. SITES AND DOMAINS
+  // 4. SITES AND DOMAINS (Single Website)
   // -------------------------------------------------------------------------
-  console.log('-> Seeding sites and domains...');
+  console.log('-> Seeding single site & settings...');
 
   const sapphirePresetId = presetMap['sapphire-corporate']!;
-  const darkTechPresetId = presetMap['dark-tech']!;
 
-  // Site 1: CITC Main
-  const siteMain = await prisma.site.upsert({
-    where: { key: 'citc-main' },
-    update: {
-      name: 'CITC – The Hub of IT',
-      activeThemeId: sapphirePresetId,
-    },
-    create: {
-      key: 'citc-main',
-      name: 'CITC – The Hub of IT',
-      defaultLocale: 'en',
-      locales: ['en'],
-      activeThemeId: sapphirePresetId,
-      maintenance: false,
-    },
+  const existingMain = await prisma.site.findFirst({
+    where: { OR: [{ key: 'main' }, { key: 'citc-main' }] },
   });
 
-  // Assign memberships for Site 1
-  await prisma.siteMembership.upsert({
-    where: { userId_siteId: { userId: superAdminUser.id, siteId: siteMain.id } },
-    update: { roleId: roleMap['Super Admin']! },
-    create: { userId: superAdminUser.id, siteId: siteMain.id, roleId: roleMap['Super Admin']! },
-  });
-  await prisma.siteMembership.upsert({
-    where: { userId_siteId: { userId: editorUser.id, siteId: siteMain.id } },
-    update: { roleId: roleMap['Editor']! },
-    create: { userId: editorUser.id, siteId: siteMain.id, roleId: roleMap['Editor']! },
-  });
+  const siteMain = existingMain
+    ? await prisma.site.update({
+        where: { id: existingMain.id },
+        data: {
+          key: 'main',
+          name: 'CITC – The Hub of IT',
+          activeThemeId: sapphirePresetId,
+        },
+      })
+    : await prisma.site.create({
+        data: {
+          key: 'main',
+          name: 'CITC – The Hub of IT',
+          defaultLocale: 'en',
+          locales: ['en'],
+          activeThemeId: sapphirePresetId,
+          maintenance: false,
+        },
+      });
 
-  // Domains for Site 1
+  // Domains for Single Site
   await prisma.domain.upsert({
     where: { host: 'localhost' },
     update: { siteId: siteMain.id, isPrimary: true, verified: true },
     create: { host: 'localhost', siteId: siteMain.id, isPrimary: true, verified: true },
-  });
-  await prisma.domain.upsert({
-    where: { host: 'site1.localhost' },
-    update: { siteId: siteMain.id, isPrimary: false, redirectToPrimary: false, verified: true },
-    create: { host: 'site1.localhost', siteId: siteMain.id, isPrimary: false, redirectToPrimary: false, verified: true },
   });
 
   // Settings for Site 1
@@ -491,28 +477,7 @@ async function main() {
     },
   });
 
-  // Site 2: CITC Demo 2
-  const siteDemo2 = await prisma.site.upsert({
-    where: { key: 'citc-demo2' },
-    update: {
-      name: 'CITC Next-Gen Tech',
-      activeThemeId: darkTechPresetId,
-    },
-    create: {
-      key: 'citc-demo2',
-      name: 'CITC Next-Gen Tech',
-      defaultLocale: 'en',
-      locales: ['en'],
-      activeThemeId: darkTechPresetId,
-      maintenance: false,
-    },
-  });
 
-  await prisma.domain.upsert({
-    where: { host: 'site2.localhost' },
-    update: { siteId: siteDemo2.id, isPrimary: true, verified: true },
-    create: { host: 'site2.localhost', siteId: siteDemo2.id, isPrimary: true, verified: true },
-  });
 
   // -------------------------------------------------------------------------
   // 5. NAVIGATION MENUS

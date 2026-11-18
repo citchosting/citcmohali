@@ -9,7 +9,6 @@ export type {
   Theme,
   User,
   Role,
-  SiteMembership,
   RefreshToken,
   PasswordReset,
   Page,

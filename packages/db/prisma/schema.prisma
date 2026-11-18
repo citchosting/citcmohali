@@ -56,7 +56,6 @@ model Site {
   domains       Domain[]
   settings      SiteSetting?
   themes        Theme[]
-  memberships   SiteMembership[]
   pages         Page[]
   pageTemplates PageTemplate[]
   savedSections SavedSection[]
@@ -150,7 +149,7 @@ model User {
   name              String
   passwordHash      String
   avatarId          String?
-  isSuperAdmin      Boolean   @default(false)
+  roleId            String?
   isActive          Boolean   @default(true)
   twoFactorSecret   String? // encrypted with APP_ENCRYPTION_KEY
   twoFactorEnabled  Boolean   @default(false)
@@ -161,7 +160,7 @@ model User {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  memberships    SiteMembership[]
+  role           Role?          @relation(fields: [roleId], references: [id])
   refreshTokens  RefreshToken[]
   passwordResets PasswordReset[]
   auditLogs      AuditLog[]
@@ -175,21 +174,7 @@ model Role {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  memberships SiteMembership[]
-}
-
-model SiteMembership {
-  userId    String
-  siteId    String
-  roleId    String
-  createdAt DateTime @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
-  role Role @relation(fields: [roleId], references: [id])
-
-  @@id([userId, siteId])
-  @@index([siteId])
+  users User[]
 }
 
 model RefreshToken {

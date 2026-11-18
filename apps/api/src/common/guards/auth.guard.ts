@@ -56,7 +56,14 @@ export class AuthGuard implements CanActivate {
           id: true,
           email: true,
           name: true,
-          isSuperAdmin: true,
+          roleId: true,
+          role: {
+            select: {
+              id: true,
+              name: true,
+              permissions: true,
+            },
+          },
           isActive: true,
           lockedUntil: true,
         },
@@ -74,12 +81,16 @@ export class AuthGuard implements CanActivate {
         });
       }
 
+      const isAdmin = user.role?.name === 'Admin';
+      const permissions = isAdmin ? ['*'] : user.role?.permissions || [];
+
       request.user = {
         id: user.id,
         email: user.email,
         name: user.name,
-        isSuperAdmin: user.isSuperAdmin,
-        permissions: [],
+        roleId: user.roleId,
+        roleName: user.role?.name || null,
+        permissions,
       };
 
       return true;

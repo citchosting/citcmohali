@@ -8,7 +8,7 @@ export class RolesService {
     return prisma.role.findMany({
       include: {
         _count: {
-          select: { memberships: true },
+          select: { users: true },
         },
       },
       orderBy: { name: 'asc' },
@@ -19,11 +19,8 @@ export class RolesService {
     const role = await prisma.role.findUnique({
       where: { id },
       include: {
-        memberships: {
-          include: {
-            user: { select: { id: true, name: true, email: true } },
-            site: { select: { id: true, name: true } },
-          },
+        users: {
+          select: { id: true, name: true, email: true },
         },
       },
     });
@@ -77,4 +74,3 @@ export class RolesService {
     return { success: true };
   }
 }
-

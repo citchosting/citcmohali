@@ -9,6 +9,7 @@ import { resolve } from 'node:path';
 import { loadConfig } from '@citc/config';
 
 import { HealthModule } from './modules/health/health.module.js';
+import { CommonModule } from './common/common.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { RolesModule } from './modules/roles/roles.module.js';
@@ -61,6 +62,9 @@ const staticModules = config.SERVE_UPLOADS
 
 @Module({
   imports: [
+    // --- Common Global Infrastructure ---
+    CommonModule,
+
     // --- Global Revalidation ---
     RevalidateModule,
 

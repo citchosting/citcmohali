@@ -90,14 +90,14 @@ export async function refreshAccessToken(): Promise<string | null> {
 
 type RequestOptions = Omit<RequestInit, 'body'> & {
   body?: unknown;
-  siteId?: string;
+  siteId?: string; // Kept as optional for backwards compatibility
 };
 
 export async function apiRequest<T = unknown>(
   path: string,
   options: RequestOptions = {},
 ): Promise<T> {
-  const { body, siteId, ...fetchOptions } = options;
+  const { body, siteId: _siteId, ...fetchOptions } = options;
   const token = getAccessToken();
 
   const headers: Record<string, string> = {
@@ -106,7 +106,6 @@ export async function apiRequest<T = unknown>(
 
   if (token) headers['Authorization'] = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  if (siteId) headers['X-Site-Id'] = siteId;
 
   const res = await fetch(`${API_BASE}${path}`, {
     ...fetchOptions,
@@ -157,7 +156,6 @@ export const api = {
       ...(opts?.headers as Record<string, string>),
     };
     if (token) headers['Authorization'] = `Bearer ${token}`;
-    if (opts?.siteId) headers['X-Site-Id'] = opts.siteId;
 
     return fetch(`${API_BASE}${path}`, {
       ...opts,

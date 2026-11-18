@@ -12,21 +12,15 @@ import {
 } from 'react';
 import { api, getAccessToken, setAccessToken, clearTokens, refreshAccessToken } from '@/lib/api';
 
-export interface SiteMembership {
-  siteId: string;
-  siteKey: string;
-  siteName: string;
-  roleName: string;
-  permissions: string[];
-}
-
 export interface AuthUser {
   id: string;
   email: string;
   name: string;
-  isSuperAdmin: boolean;
+  roleId: string | null;
+  roleName: string | null;
+  permissions: string[];
   twoFactorEnabled: boolean;
-  memberships: SiteMembership[];
+  isSuperAdmin?: boolean;
 }
 
 interface LoginResponse {
@@ -39,12 +33,16 @@ interface LoginResponse {
 
 interface AuthContextValue {
   user: AuthUser | null;
-  activeSiteId: string | null;
-  activeSite: SiteMembership | null;
+  activeSiteId: string;
+  activeSite: {
+    siteId: string;
+    siteKey: string;
+    siteName: string;
+    roleName: string;
+  } | null;
   isLoading: boolean;
   login: (email: string, password: string, totp?: string) => Promise<LoginResponse>;
   logout: () => Promise<void>;
-  setActiveSite: (siteId: string) => void;
   refreshUser: () => Promise<void>;
 }
 
@@ -52,25 +50,16 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [activeSiteId, setActiveSiteId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const refreshUser = useCallback(async () => {
     try {
       const me = await api.get<AuthUser>('/admin/auth/me');
       setUser(me);
-      if (me.memberships && me.memberships.length > 0) {
-        const savedSite = localStorage.getItem('citc_active_site');
-        if (savedSite && me.memberships.some((m) => m.siteId === savedSite)) {
-          setActiveSiteId(savedSite);
-        } else if (!activeSiteId && me.memberships[0]) {
-          setActiveSiteId(me.memberships[0].siteId);
-        }
-      }
     } catch {
       // ignore
     }
-  }, [activeSiteId]);
+  }, []);
 
   // On mount, try to restore session from existing token or refresh cookie
   useEffect(() => {
@@ -100,16 +89,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         }
 
-        // 3. If authenticated, set user and active site
+        // 3. If authenticated, set user
         if (me) {
+          me.isSuperAdmin = me.roleName === 'Admin';
           setUser(me);
-          const savedSite = localStorage.getItem('citc_active_site');
-          const firstMembership = me.memberships?.[0];
-          if (savedSite && me.memberships?.some((m) => m.siteId === savedSite)) {
-            setActiveSiteId(savedSite);
-          } else if (firstMembership) {
-            setActiveSiteId(firstMembership.siteId);
-          }
         } else {
           clearTokens();
           setUser(null);
@@ -133,11 +116,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (data.accessToken && data.user) {
         setAccessToken(data.accessToken);
+        data.user.isSuperAdmin = data.user.roleName === 'Admin';
         setUser(data.user);
-        const firstMembership = data.user.memberships[0];
-        if (firstMembership) {
-          setActiveSiteId(firstMembership.siteId);
-        }
       }
       return data;
     },
@@ -152,24 +132,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       clearTokens();
       setUser(null);
-      setActiveSiteId(null);
       window.location.href = '/login';
     }
   }, []);
 
-  const setActiveSite = useCallback((siteId: string) => {
-    setActiveSiteId(siteId);
-    localStorage.setItem('citc_active_site', siteId);
-  }, []);
+  const activeSite = useMemo(() => {
+    if (!user) return null;
+    return {
+      siteId: 'main',
+      siteKey: 'main',
+      siteName: 'CITC – The Hub of IT',
+      roleName: user.roleName || 'Administrator',
+    };
+  }, [user]);
 
-  const activeSite = useMemo(
-    () => user?.memberships.find((m) => m.siteId === activeSiteId) ?? null,
-    [user, activeSiteId],
-  );
+  const activeSiteId = 'main';
 
   const value = useMemo(
-    () => ({ user, activeSiteId, activeSite, isLoading, login, logout, setActiveSite, refreshUser }),
-    [user, activeSiteId, activeSite, isLoading, login, logout, setActiveSite, refreshUser],
+    () => ({ user, activeSiteId, activeSite, isLoading, login, logout, refreshUser }),
+    [user, activeSiteId, activeSite, isLoading, login, logout, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -180,4 +161,3 @@ export function useAuth(): AuthContextValue {
   if (!ctx) throw new Error('useAuth must be used within AuthProvider');
   return ctx;
 }
-

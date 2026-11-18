@@ -10,10 +10,13 @@ import {
   FileText,
   LayoutTemplate,
   Layers,
+  Layers3,
   Briefcase,
   Building2,
   FolderKanban,
   Newspaper,
+  BookOpen,
+  Tag,
   Users,
   MessageSquareQuote,
   Handshake,
@@ -21,31 +24,43 @@ import {
   Cpu,
   Receipt,
   MapPin,
-  Palette,
+  Trophy,
   Image as ImageIcon,
+  Palette,
+  PanelTop,
+  PanelBottom,
   Menu,
+  Sparkles,
+  Code,
   Search,
   ArrowRightLeft,
+  FileQuestion,
   Mail,
   FileSpreadsheet,
   Inbox,
   UserCheck,
   Settings,
+  Phone,
+  Boxes,
+  Code2,
+  MailCheck,
+  ImagePlus,
+  ShieldAlert,
+  AlertOctagon,
+  Link2,
   ShieldCheck,
   History,
   Trash2,
-  Globe2,
-  Server,
   ChevronDown,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 interface NavItem {
   title: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
-  superAdminOnly?: boolean;
+  permission?: string;
 }
 
 interface NavGroup {
@@ -55,73 +70,88 @@ interface NavGroup {
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    title: 'Dashboard',
+    title: 'Overview',
     items: [{ title: 'Overview', href: '/', icon: LayoutDashboard }],
   },
   {
-    title: 'Content',
+    title: 'Pages',
     items: [
-      { title: 'Pages', href: '/pages', icon: FileText },
-      { title: 'Page Templates', href: '/templates', icon: LayoutTemplate },
-      { title: 'Saved Sections', href: '/sections', icon: Layers },
+      { title: 'All Pages', href: '/pages', icon: FileText, permission: 'pages.read' },
+      { title: 'Page Templates', href: '/templates', icon: LayoutTemplate, permission: 'templates.read' },
+      { title: 'Saved Sections', href: '/sections', icon: Layers, permission: 'pages.read' },
+      { title: 'Detail Layouts', href: '/detail-layouts', icon: Layers3, permission: 'pages.read' },
     ],
   },
   {
     title: 'Collections',
     items: [
-      { title: 'Services', href: '/services', icon: Briefcase },
-      { title: 'Industries', href: '/industries', icon: Building2 },
-      { title: 'Projects', href: '/projects', icon: FolderKanban },
-      { title: 'Blog Posts', href: '/posts', icon: Newspaper },
-      { title: 'Team', href: '/team', icon: Users },
-      { title: 'Testimonials', href: '/testimonials', icon: MessageSquareQuote },
-      { title: 'Clients', href: '/clients', icon: Handshake },
-      { title: 'FAQs', href: '/faqs', icon: HelpCircle },
-      { title: 'Technologies', href: '/technologies', icon: Cpu },
-      { title: 'Pricing Plans', href: '/pricing', icon: Receipt },
-      { title: 'Locations', href: '/locations', icon: MapPin },
+      { title: 'Services', href: '/services', icon: Briefcase, permission: 'services.read' },
+      { title: 'Industries', href: '/industries', icon: Building2, permission: 'industries.read' },
+      { title: 'Portfolio / Case Studies', href: '/projects', icon: FolderKanban, permission: 'projects.read' },
+      { title: 'Blog Posts', href: '/posts', icon: Newspaper, permission: 'posts.read' },
+      { title: 'Blog Categories', href: '/categories', icon: BookOpen, permission: 'categories.read' },
+      { title: 'Blog Tags', href: '/tags', icon: Tag, permission: 'tags.read' },
+      { title: 'Team', href: '/team', icon: Users, permission: 'team.read' },
+      { title: 'Testimonials', href: '/testimonials', icon: MessageSquareQuote, permission: 'testimonials.read' },
+      { title: 'Clients', href: '/clients', icon: Handshake, permission: 'clients.read' },
+      { title: 'FAQs', href: '/faqs', icon: HelpCircle, permission: 'faqs.read' },
+      { title: 'Technologies', href: '/technologies', icon: Cpu, permission: 'technologies.read' },
+      { title: 'Pricing Plans', href: '/pricing', icon: Receipt, permission: 'pricing.read' },
+      { title: 'Locations', href: '/locations', icon: MapPin, permission: 'locations.read' },
+      { title: 'Awards', href: '/awards', icon: Trophy, permission: 'awards.read' },
+      { title: 'Media Library', href: '/media', icon: ImageIcon, permission: 'media.read' },
     ],
   },
   {
     title: 'Appearance',
     items: [
-      { title: 'Themes', href: '/themes', icon: Palette },
-      { title: 'Media Library', href: '/media', icon: ImageIcon },
-      { title: 'Menus', href: '/menus', icon: Menu },
+      { title: 'Themes', href: '/themes', icon: Palette, permission: 'themes.read' },
+      { title: 'Header & Topbar', href: '/settings#header', icon: PanelTop, permission: 'settings.read' },
+      { title: 'Footer', href: '/settings#footer', icon: PanelBottom, permission: 'settings.read' },
+      { title: 'Menus', href: '/menus', icon: Menu, permission: 'menus.read' },
+      { title: 'Floating & Popups', href: '/settings#floating', icon: Sparkles, permission: 'settings.read' },
+      { title: 'Custom CSS', href: '/themes#custom-css', icon: Code, permission: 'themes.read' },
     ],
   },
   {
     title: 'Marketing',
     items: [
-      { title: 'SEO & GEO', href: '/seo', icon: Search },
-      { title: 'Redirects', href: '/redirects', icon: ArrowRightLeft },
-      { title: 'Newsletter', href: '/newsletter', icon: Mail },
+      { title: 'SEO', href: '/seo', icon: Search, permission: 'seo.read' },
+      { title: 'Redirects', href: '/redirects', icon: ArrowRightLeft, permission: 'redirects.read' },
+      { title: '404 Log', href: '/redirects#not-found', icon: FileQuestion, permission: 'redirects.read' },
+      { title: 'Newsletter Subscribers', href: '/newsletter', icon: Mail, permission: 'newsletter.read' },
     ],
   },
   {
-    title: 'Leads & HR',
+    title: 'Leads',
     items: [
-      { title: 'Forms', href: '/forms', icon: FileSpreadsheet },
-      { title: 'Submissions', href: '/submissions', icon: Inbox },
-      { title: 'Job Openings', href: '/careers', icon: Briefcase },
-      { title: 'Job Applications', href: '/applications', icon: UserCheck },
+      { title: 'Forms', href: '/forms', icon: FileSpreadsheet, permission: 'forms.read' },
+      { title: 'Submissions', href: '/submissions', icon: Inbox, permission: 'submissions.read' },
+    ],
+  },
+  {
+    title: 'HR',
+    items: [
+      { title: 'Jobs', href: '/careers', icon: Briefcase, permission: 'jobs.read' },
+      { title: 'Applications', href: '/applications', icon: UserCheck, permission: 'applications.read' },
     ],
   },
   {
     title: 'Settings',
     items: [
-      { title: 'Site Settings', href: '/settings', icon: Settings },
-      { title: 'Users', href: '/users', icon: Users, superAdminOnly: true },
-      { title: 'Roles & Perms', href: '/roles', icon: ShieldCheck, superAdminOnly: true },
-      { title: 'Audit Log', href: '/audit', icon: History },
-      { title: 'Trash', href: '/trash', icon: Trash2 },
-    ],
-  },
-  {
-    title: 'System',
-    items: [
-      { title: 'Sites & Domains', href: '/sites', icon: Globe2, superAdminOnly: true },
-      { title: 'System Health', href: '/health', icon: Server, superAdminOnly: true },
+      { title: 'General', href: '/settings', icon: Settings, permission: 'settings.read' },
+      { title: 'Contact & Social', href: '/settings#contact', icon: Phone, permission: 'settings.read' },
+      { title: 'Integrations', href: '/settings#integrations', icon: Boxes, permission: 'settings.read' },
+      { title: 'Scripts', href: '/settings#scripts', icon: Code2, permission: 'scripts.read' },
+      { title: 'Email / SMTP', href: '/settings#mail', icon: MailCheck, permission: 'settings.read' },
+      { title: 'Media', href: '/settings#media', icon: ImagePlus, permission: 'settings.read' },
+      { title: 'Cookie Consent', href: '/settings#cookie', icon: ShieldAlert, permission: 'settings.read' },
+      { title: 'Maintenance Mode', href: '/settings#maintenance', icon: AlertOctagon, permission: 'settings.read' },
+      { title: 'Permalinks', href: '/settings#permalinks', icon: Link2, permission: 'settings.read' },
+      { title: 'Users', href: '/users', icon: Users, permission: 'users.read' },
+      { title: 'Roles & Permissions', href: '/roles', icon: ShieldCheck, permission: 'roles.read' },
+      { title: 'Activity Log', href: '/audit', icon: History, permission: 'audit.read' },
+      { title: 'Trash', href: '/trash', icon: Trash2, permission: 'pages.delete' },
     ],
   },
 ];
@@ -134,13 +164,37 @@ interface SidebarProps {
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { user } = useAuth();
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(() => {
+    if (typeof window === 'undefined') return {};
+    try {
+      const saved = localStorage.getItem('citc_admin_sidebar_collapsed');
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
 
   const toggleGroup = (groupTitle: string) => {
-    setCollapsedGroups((prev) => ({
-      ...prev,
-      [groupTitle]: !prev[groupTitle],
-    }));
+    setCollapsedGroups((prev) => {
+      const updated = {
+        ...prev,
+        [groupTitle]: !prev[groupTitle],
+      };
+      try {
+        localStorage.setItem('citc_admin_sidebar_collapsed', JSON.stringify(updated));
+      } catch {
+        // ignore storage errors
+      }
+      return updated;
+    });
+  };
+
+  const hasPermission = (permission?: string) => {
+    if (!permission) return true;
+    if (!user) return false;
+    if (user.roleName === 'Admin') return true;
+    if (user.permissions?.includes('*')) return true;
+    return user.permissions?.includes(permission);
   };
 
   return (
@@ -168,7 +222,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             </div>
             <div>
               <span className="font-bold text-white tracking-tight text-sm">CITC Sapphire</span>
-              <span className="block text-[10px] text-slate-400 font-medium">Headless CMS</span>
+              <span className="block text-[10px] text-slate-400 font-medium">Single-Site Admin</span>
             </div>
           </Link>
           <button
@@ -180,15 +234,39 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         </div>
 
         {/* Navigation items scroll area */}
-        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
           {NAV_GROUPS.map((group) => {
-            // Filter items user can access
-            const visibleItems = group.items.filter(
-              (item) => !item.superAdminOnly || user?.isSuperAdmin,
-            );
+            const visibleItems = group.items.filter((item) => hasPermission(item.permission));
 
             if (visibleItems.length === 0) return null;
             const isCollapsed = collapsedGroups[group.title];
+
+            // If it's a single item top-level group like Overview
+            if (group.title === 'Overview') {
+              const item = visibleItems[0];
+              if (!item) return null;
+              const isActive = pathname === '/';
+              const Icon = item.icon;
+              return (
+                <div key={group.title}>
+                  <Link
+                    href={item.href}
+                    onClick={() => {
+                      if (window.innerWidth < 1024) onClose();
+                    }}
+                    className={cn(
+                      'flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors',
+                      isActive
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : 'text-slate-300 hover:bg-slate-800/80 hover:text-white',
+                    )}
+                  >
+                    <Icon className={cn('w-4 h-4 shrink-0', isActive ? 'text-white' : 'text-slate-400')} />
+                    <span>{item.title}</span>
+                  </Link>
+                </div>
+              );
+            }
 
             return (
               <div key={group.title} className="space-y-1">
@@ -212,6 +290,8 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                       const isActive =
                         item.href === '/'
                           ? pathname === '/'
+                          : item.href.includes('#')
+                          ? pathname === item.href.split('#')[0]
                           : pathname.startsWith(item.href);
                       const Icon = item.icon;
 
@@ -223,7 +303,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                             if (window.innerWidth < 1024) onClose();
                           }}
                           className={cn(
-                            'flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors',
+                            'flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors',
                             isActive
                               ? 'bg-blue-600 text-white shadow-sm'
                               : 'text-slate-300 hover:bg-slate-800/80 hover:text-white',
@@ -255,7 +335,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             <div className="overflow-hidden">
               <p className="text-xs font-medium text-white truncate">{user?.name}</p>
               <p className="text-[10px] text-slate-400 truncate">
-                {user?.isSuperAdmin ? 'Super Administrator' : 'Staff Member'}
+                {user?.roleName || 'Administrator'}
               </p>
             </div>
           </div>
@@ -264,4 +344,3 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
     </>
   );
 }
-

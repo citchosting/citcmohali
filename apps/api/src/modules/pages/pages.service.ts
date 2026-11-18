@@ -393,7 +393,10 @@ export class PagesService {
         const demo2 = await prisma.site.findUnique({ where: { key: 'citc-demo2' } });
         if (demo2) siteId = demo2.id;
       } else {
-        const main = await prisma.site.findFirst({ where: { key: 'citc-main' } });
+        const main =
+          (await prisma.site.findFirst({ where: { key: 'main' } })) ||
+          (await prisma.site.findFirst({ where: { key: 'citc-main' } })) ||
+          (await prisma.site.findFirst());
         if (main) siteId = main.id;
       }
     }

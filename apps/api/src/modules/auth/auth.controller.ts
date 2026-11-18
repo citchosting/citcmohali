@@ -53,6 +53,7 @@ export class AuthController {
     return {
       data: {
         accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
         user: result.user,
       },
     };
@@ -64,8 +65,9 @@ export class AuthController {
   async refresh(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
+    @Body('refreshToken') bodyRefreshToken?: string,
   ) {
-    const rawRefreshToken = req.cookies?.[REFRESH_COOKIE_NAME];
+    const rawRefreshToken = req.cookies?.[REFRESH_COOKIE_NAME] || bodyRefreshToken;
     const ip = req.ip || req.socket.remoteAddress;
     const userAgent = req.headers['user-agent'];
 
@@ -76,13 +78,14 @@ export class AuthController {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 30 * 24 * 60 * 60 * 1000,
+      maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
       path: '/admin/auth',
     });
 
     return {
       data: {
         accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
       },
     };
   }

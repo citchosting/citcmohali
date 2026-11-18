@@ -234,13 +234,13 @@ export function FeaturesSection({ section }: { section: SectionInstance<SectionC
           return (
             <div
               key={i}
-              className="p-8 rounded-[var(--radius-card,12px)] bg-[var(--color-surface,#f8fafc)] border border-[var(--color-border,#e2e8f0)] shadow-[var(--shadow-sm)] space-y-4"
+              className="p-8 rounded-[var(--radius-card,12px)] bg-[var(--color-surface)] border border-[var(--color-border)] shadow-[var(--shadow-sm)] space-y-4"
             >
-              <div className="w-10 h-10 rounded-lg bg-[var(--color-primary-subtle,#eff6ff)] text-[var(--color-primary,#2563eb)] flex items-center justify-center font-bold">
+              <div className="w-10 h-10 rounded-lg bg-[var(--color-primary-subtle)] text-[var(--color-primary)] flex items-center justify-center font-bold">
                 <Icon className="w-5 h-5" />
               </div>
-              <h3 className="text-lg font-bold text-[var(--color-text,var(--color-foreground,#0f172a))]">{item.title}</h3>
-              <p className="text-xs sm:text-sm text-[var(--color-text-muted,var(--color-muted-foreground,#64748b))] leading-relaxed">
+              <h3 className="text-lg font-bold text-[var(--color-text)]">{item.title}</h3>
+              <p className="text-xs sm:text-sm text-[var(--color-text-muted)] leading-relaxed">
                 {item.description}
               </p>
             </div>

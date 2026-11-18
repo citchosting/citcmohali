@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { api, getAccessToken, setAccessToken, clearTokens, refreshAccessToken } from '@/lib/api';
+import { api, getAccessToken, setAccessToken, setRefreshToken, clearTokens, refreshAccessToken } from '@/lib/api';
 
 export interface AuthUser {
   id: string;
@@ -116,6 +116,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (data.accessToken && data.user) {
         setAccessToken(data.accessToken);
+        if (data.refreshToken) {
+          setRefreshToken(data.refreshToken);
+        }
         data.user.isSuperAdmin = data.user.roleName === 'Admin';
         setUser(data.user);
       }

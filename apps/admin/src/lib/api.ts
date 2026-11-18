@@ -35,9 +35,26 @@ export function setAccessToken(token: string): void {
   }
 }
 
+export function getRefreshToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  const token = localStorage.getItem('citc_refresh_token');
+  if (!token || token === 'undefined' || token === 'null') return null;
+  return token;
+}
+
+export function setRefreshToken(token: string): void {
+  if (typeof window === 'undefined') return;
+  if (!token || token === 'undefined' || token === 'null') {
+    localStorage.removeItem('citc_refresh_token');
+  } else {
+    localStorage.setItem('citc_refresh_token', token);
+  }
+}
+
 export function clearTokens(): void {
   if (typeof window === 'undefined') return;
   localStorage.removeItem('citc_access_token');
+  localStorage.removeItem('citc_refresh_token');
 }
 
 async function handleResponse<T>(res: Response): Promise<T> {
@@ -67,19 +84,22 @@ async function handleResponse<T>(res: Response): Promise<T> {
 
 export async function refreshAccessToken(): Promise<string | null> {
   try {
+    const storedRefreshToken = getRefreshToken();
     const res = await fetch(`${API_BASE}/admin/auth/refresh`, {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken: storedRefreshToken }),
       credentials: 'include', // sends the httpOnly refresh cookie
     });
     if (!res.ok) return null;
     const json = await res.json();
-    const token =
-      (json && typeof json === 'object' && 'data' in json && (json.data as any)?.accessToken) ||
-      (json as any)?.accessToken ||
-      null;
+    const data = json && typeof json === 'object' && 'data' in json ? (json.data as any) : json;
+    const token = data?.accessToken || null;
+    const nextRefreshToken = data?.refreshToken || null;
 
     if (token && typeof token === 'string' && token !== 'undefined') {
       setAccessToken(token);
+      if (nextRefreshToken) setRefreshToken(nextRefreshToken);
       return token;
     }
     return null;

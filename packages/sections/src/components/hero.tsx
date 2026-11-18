@@ -41,15 +41,15 @@ export function HeroSection({ section }: { section: SectionInstance<HeroContent>
         {/* Text Content Column */}
         <div className={`space-y-6 ${isCentered ? 'w-full' : 'lg:w-1/2'}`}>
           {content.eyebrow && (
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-[var(--color-primary-subtle,var(--color-surface-alt,#eff6ff))] text-[var(--color-primary,#2563eb)] border border-[var(--color-border,#dbeafe)]">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-[var(--color-primary-subtle)] text-[var(--color-primary)] border border-[var(--color-border)]">
               <span>{content.eyebrow}</span>
             </div>
           )}
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[var(--color-text,var(--color-foreground,#0f172a))] leading-[1.12]">
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[var(--color-text)] leading-[1.12]">
             {parts[0]}
             {content.highlightWord && (
-              <span className="text-[var(--color-primary,#2563eb)] bg-gradient-to-r from-[var(--color-primary,#2563eb)] to-[var(--color-accent,#06b6d4)] bg-clip-text text-transparent">
+              <span className="text-[var(--color-primary)] bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-accent)] bg-clip-text text-transparent">
                 {content.highlightWord}
               </span>
             )}
@@ -57,7 +57,7 @@ export function HeroSection({ section }: { section: SectionInstance<HeroContent>
           </h1>
 
           {content.subtitle && (
-            <p className="text-base sm:text-lg text-[var(--color-text-muted,var(--color-muted-foreground,#64748b))] max-w-xl leading-relaxed">
+            <p className="text-base sm:text-lg text-[var(--color-text-muted)] max-w-xl leading-relaxed">
               {content.subtitle}
             </p>
           )}
@@ -73,7 +73,7 @@ export function HeroSection({ section }: { section: SectionInstance<HeroContent>
                 <a
                   href={primaryCta.url || '/contact'}
                   target={primaryCta.target || '_self'}
-                  className="w-full sm:w-auto px-7 py-3.5 rounded-[var(--radius-button,8px)] font-semibold text-sm bg-[var(--color-primary,#2563eb)] text-[var(--color-primary-contrast,#ffffff)] shadow-[var(--shadow-md)] hover:opacity-95 transition-all text-center"
+                  className="w-full sm:w-auto px-7 py-3.5 rounded-[var(--radius-button,8px)] font-semibold text-sm bg-[var(--color-primary)] text-[var(--color-primary-contrast)] shadow-[var(--shadow-md)] hover:opacity-95 transition-all text-center"
                 >
                   {primaryCta.label || 'Get in Touch'}
                 </a>
@@ -82,7 +82,7 @@ export function HeroSection({ section }: { section: SectionInstance<HeroContent>
                 <a
                   href={secondaryCta.url || '/services'}
                   target={secondaryCta.target || '_self'}
-                  className="w-full sm:w-auto px-7 py-3.5 rounded-[var(--radius-button,8px)] font-semibold text-sm bg-[var(--color-surface,#f8fafc)] text-[var(--color-text,var(--color-foreground,#0f172a))] border border-[var(--color-border,#e2e8f0)] hover:bg-[var(--color-surface-hover,var(--color-surface-alt,#f1f5f9))] transition-all text-center"
+                  className="w-full sm:w-auto px-7 py-3.5 rounded-[var(--radius-button,8px)] font-semibold text-sm bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] hover:bg-[var(--color-surface-hover)] transition-all text-center"
                 >
                   {secondaryCta.label || 'Explore Capabilities'}
                 </a>

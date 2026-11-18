@@ -21,17 +21,17 @@ export function SectionHeading({
   return (
     <div className={`mb-12 ${isCenter ? 'text-center max-w-3xl mx-auto' : 'max-w-2xl'}`}>
       {heading.eyebrow && (
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-[var(--color-primary-subtle,#eff6ff)] text-[var(--color-primary,#2563eb)] mb-3">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-[var(--color-primary-subtle)] text-[var(--color-primary)] mb-3">
           {heading.eyebrow}
         </div>
       )}
       {heading.title && (
-        <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--color-text,var(--color-foreground,#0f172a))] mb-4">
+        <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--color-text)] mb-4">
           {heading.title}
         </h2>
       )}
       {heading.subtitle && (
-        <p className="text-sm sm:text-base text-[var(--color-text-muted,var(--color-muted-foreground,#64748b))] leading-relaxed">
+        <p className="text-sm sm:text-base text-[var(--color-text-muted)] leading-relaxed">
           {heading.subtitle}
         </p>
       )}

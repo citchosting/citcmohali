@@ -55,28 +55,22 @@ export class PublicService {
   }
 
   async getSiteContext(siteIdOrHost?: string): Promise<SiteContextResponse> {
-    let site = null;
-    if (siteIdOrHost && !siteIdOrHost.includes('.') && !siteIdOrHost.includes(':') && siteIdOrHost !== 'localhost') {
-      site = await prisma.site.findUnique({
-        where: { id: siteIdOrHost },
+    const site =
+      (await prisma.site.findFirst({
+        where: { key: 'main' },
         include: {
           settings: true,
           menus: true,
           locations: true,
         },
-      });
-    }
-
-    if (!site) {
-      site = await prisma.site.findFirst({
-        where: { deletedAt: null },
+      })) ||
+      (await prisma.site.findFirst({
         include: {
           settings: true,
           menus: true,
           locations: true,
         },
-      });
-    }
+      }));
 
     if (!site) {
       throw new NotFoundException('Site record not found');

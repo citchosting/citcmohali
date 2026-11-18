@@ -54,7 +54,7 @@ import {
   ChevronDown,
   X,
 } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 
 interface NavItem {
   title: string;

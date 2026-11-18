@@ -6,12 +6,6 @@ import {
   Pencil,
   MoreHorizontal,
   Search,
-  ChevronDown,
-  Trash2,
-  Copy,
-  ExternalLink,
-  Eye,
-  Check,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 

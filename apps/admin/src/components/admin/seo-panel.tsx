@@ -5,7 +5,6 @@ import { SeoSchema } from '@citc/shared';
 import { MediaField } from '@/components/media/MediaField';
 import {
   Globe,
-  Share2,
   AlertCircle,
   CheckCircle2,
   Code2,

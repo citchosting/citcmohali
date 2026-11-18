@@ -12,12 +12,9 @@ import {
   CheckCircle2,
   XCircle,
   KeyRound,
-  Mail,
   X,
   AlertCircle,
   RefreshCw,
-  Search,
-  Pencil,
   RotateCcw,
 } from 'lucide-react';
 import { DataTable, ColumnDef, ExtraAction } from '@/components/ui/data-table';
@@ -258,7 +255,6 @@ export default function UsersPage() {
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center shrink-0 overflow-hidden">
               {u.avatarId ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={`http://localhost:4000/media/${u.avatarId}`}
                   alt={u.name}

@@ -1,7 +1,7 @@
 'use client';
 // apps/admin/src/components/editor/citc-editor.tsx
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
@@ -35,7 +35,6 @@ import {
   Table as TableIcon,
   ImageIcon,
   Sparkles,
-  Info,
   Clock,
   FileText,
   AlertTriangle,

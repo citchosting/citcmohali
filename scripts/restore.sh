@@ -47,3 +47,4 @@ if [ -n "${UPLOADS_TAR}" ] && [ -f "${UPLOADS_TAR}" ]; then
 fi
 
 echo "[$(date)] Restoration completed successfully!"
+

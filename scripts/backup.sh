@@ -49,3 +49,4 @@ if [ -n "${BACKUP_RSYNC_TARGET}" ]; then
 fi
 
 echo "[$(date)] Backup completed successfully."
+

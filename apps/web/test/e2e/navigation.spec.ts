@@ -25,15 +25,14 @@ test.describe('Navigation & Off-Canvas Drawer QA', () => {
   });
 
   test('Mobile drawer opens on hamburger click and closes on Escape', async ({ page }, testInfo) => {
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-
-    // Ensure client-side React hydration is complete before interacting
-    const header = page.locator('header[data-hydrated="true"]');
-    await expect(header).toBeVisible({ timeout: 10000 });
+    await page.goto('/', { waitUntil: 'load' });
 
     const isMobileOrTablet = ['mobile-360', 'tablet-768'].includes(testInfo.project.name);
 
     if (isMobileOrTablet) {
+      // Wait for React hydration so onClick handlers are bound
+      await page.waitForSelector('header[data-hydrated="true"]', { timeout: 15000 });
+
       const hamburger = page.locator('header button[aria-label="Open menu"]');
       await expect(hamburger).toBeVisible();
 

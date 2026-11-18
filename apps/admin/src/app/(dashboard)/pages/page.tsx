@@ -9,6 +9,7 @@ import {
   FileText,
   Plus,
   Edit3,
+  Pencil,
   Trash2,
   ExternalLink,
   CheckCircle,
@@ -234,7 +235,12 @@ export default function PagesListPage() {
                         ) : (
                           <FileText className="w-4 h-4 text-slate-400 shrink-0" />
                         )}
-                        <span className="font-bold text-slate-900">{p.title}</span>
+                        <Link
+                          href={`/pages/${p.id}/builder`}
+                          className="font-bold text-slate-900 hover:text-blue-600 transition-colors"
+                        >
+                          {p.title}
+                        </Link>
                         {p.isHomepage && (
                           <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
                             Home
@@ -256,10 +262,10 @@ export default function PagesListPage() {
                       <div className="flex items-center justify-end gap-2">
                         <Link
                           href={`/pages/${p.id}/builder`}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold text-xs transition-colors"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold text-xs transition-colors border border-blue-200"
                         >
-                          <Edit3 className="w-3.5 h-3.5" />
-                          <span>Page Builder</span>
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Edit</span>
                         </Link>
 
                         <a

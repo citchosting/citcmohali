@@ -360,6 +360,24 @@ export class CollectionsService {
     });
   }
 
+  async updateTestimonial(siteId: string, id: string, data: Prisma.TestimonialUpdateInput) {
+    const existing = await prisma.testimonial.findFirst({ where: { id, siteId, deletedAt: null } });
+    if (!existing) throw new NotFoundException(`Testimonial ${id} not found`);
+    return prisma.testimonial.update({
+      where: { id },
+      data,
+    });
+  }
+
+  async deleteTestimonial(siteId: string, id: string) {
+    const existing = await prisma.testimonial.findFirst({ where: { id, siteId, deletedAt: null } });
+    if (!existing) throw new NotFoundException(`Testimonial ${id} not found`);
+    return prisma.testimonial.update({
+      where: { id },
+      data: { deletedAt: new Date() },
+    });
+  }
+
   async listClients(siteId: string) {
     return prisma.client.findMany({
       where: { siteId, deletedAt: null },
@@ -383,6 +401,24 @@ export class CollectionsService {
   async createFaq(siteId: string, data: Prisma.FaqCreateInput) {
     return prisma.faq.create({
       data: { ...data, site: { connect: { id: siteId } } },
+    });
+  }
+
+  async updateFaq(siteId: string, id: string, data: Prisma.FaqUpdateInput) {
+    const existing = await prisma.faq.findFirst({ where: { id, siteId, deletedAt: null } });
+    if (!existing) throw new NotFoundException(`Faq ${id} not found`);
+    return prisma.faq.update({
+      where: { id },
+      data,
+    });
+  }
+
+  async deleteFaq(siteId: string, id: string) {
+    const existing = await prisma.faq.findFirst({ where: { id, siteId, deletedAt: null } });
+    if (!existing) throw new NotFoundException(`Faq ${id} not found`);
+    return prisma.faq.update({
+      where: { id },
+      data: { deletedAt: new Date() },
     });
   }
 

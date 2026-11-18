@@ -490,11 +490,53 @@ export class CollectionsController {
     return this.collectionsService.listTestimonials(site.id);
   }
 
+  @Post('admin/testimonials')
+  @UseGuards(AuthGuard, SiteScopeGuard, RbacGuard)
+  @Permissions('testimonials.create')
+  async createTestimonial(@CurrentSite() site: SiteContext, @Body() data: any) {
+    return this.collectionsService.createTestimonial(site.id, data);
+  }
+
+  @Put('admin/testimonials/:id')
+  @UseGuards(AuthGuard, SiteScopeGuard, RbacGuard)
+  @Permissions('testimonials.update')
+  async updateTestimonial(@CurrentSite() site: SiteContext, @Param('id') id: string, @Body() data: any) {
+    return this.collectionsService.updateTestimonial(site.id, id, data);
+  }
+
+  @Delete('admin/testimonials/:id')
+  @UseGuards(AuthGuard, SiteScopeGuard, RbacGuard)
+  @Permissions('testimonials.delete')
+  async deleteTestimonial(@CurrentSite() site: SiteContext, @Param('id') id: string) {
+    return this.collectionsService.deleteTestimonial(site.id, id);
+  }
+
   @Get('admin/faqs')
   @UseGuards(AuthGuard, SiteScopeGuard, RbacGuard)
   @Permissions('faqs.read')
   async listFaqs(@CurrentSite() site: SiteContext) {
     return this.collectionsService.listFaqs(site.id);
+  }
+
+  @Post('admin/faqs')
+  @UseGuards(AuthGuard, SiteScopeGuard, RbacGuard)
+  @Permissions('faqs.create')
+  async createFaq(@CurrentSite() site: SiteContext, @Body() data: any) {
+    return this.collectionsService.createFaq(site.id, data);
+  }
+
+  @Put('admin/faqs/:id')
+  @UseGuards(AuthGuard, SiteScopeGuard, RbacGuard)
+  @Permissions('faqs.update')
+  async updateFaq(@CurrentSite() site: SiteContext, @Param('id') id: string, @Body() data: any) {
+    return this.collectionsService.updateFaq(site.id, id, data);
+  }
+
+  @Delete('admin/faqs/:id')
+  @UseGuards(AuthGuard, SiteScopeGuard, RbacGuard)
+  @Permissions('faqs.delete')
+  async deleteFaq(@CurrentSite() site: SiteContext, @Param('id') id: string) {
+    return this.collectionsService.deleteFaq(site.id, id);
   }
 
   @Get('admin/pricing')

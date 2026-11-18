@@ -269,9 +269,9 @@ export class FormsController {
   async updateApplicationStatus(
     @CurrentSite() site: SiteContext,
     @Param('id') id: string,
-    @Body() body: { status: string },
+    @Body() body: { status: string; notes?: string },
   ) {
-    return this.formsService.updateApplicationStatus(site.id, id, body.status);
+    return this.formsService.updateApplicationStatus(site.id, id, body.status, body.notes);
   }
 
   @Get('admin/applications/:id/resume')

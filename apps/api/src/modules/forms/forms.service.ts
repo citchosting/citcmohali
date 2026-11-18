@@ -7,7 +7,7 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
-import { prisma } from '@citc/db';
+import { prisma, Prisma } from '@citc/db';
 import { MailService } from '../mail/mail.service.js';
 import {
   renderLeadNotification,
@@ -623,11 +623,16 @@ export class FormsService {
     return app;
   }
 
-  async updateApplicationStatus(siteId: string, id: string, status: string) {
-    await this.getApplicationById(siteId, id);
+  async updateApplicationStatus(siteId: string, id: string, status: string, notes?: string) {
+    const app = await this.getApplicationById(siteId, id);
+    const existingData = (app.data && typeof app.data === 'object' ? app.data : {}) as Record<string, unknown>;
+    const updatedData = (notes !== undefined ? { ...existingData, notes } : existingData) as Prisma.InputJsonValue;
     return prisma.jobApplication.update({
       where: { id },
-      data: { status },
+      data: {
+        status,
+        data: updatedData,
+      },
     });
   }
 

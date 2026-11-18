@@ -7,6 +7,7 @@ import {
   ArrowRightLeft,
   FileQuestion,
   Plus,
+  Pencil,
   Trash2,
   ExternalLink,
   Search,
@@ -292,8 +293,14 @@ export default function RedirectsManagerPage() {
                 ) : (
                   redirects.map((r) => (
                     <tr key={r.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors">
-                      <td className="py-3.5 px-4 font-mono font-medium text-slate-900 dark:text-white">
-                        {r.from}
+                      <td className="py-3.5 px-4 font-mono font-medium">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditModal(r)}
+                          className="text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 font-semibold hover:underline text-left"
+                        >
+                          {r.from}
+                        </button>
                       </td>
                       <td className="py-3.5 px-4 font-mono text-slate-600 dark:text-slate-300">
                         {r.to}
@@ -318,19 +325,25 @@ export default function RedirectsManagerPage() {
                           {r.isActive ? 'Active' : 'Disabled'}
                         </button>
                       </td>
-                      <td className="py-3.5 px-4 text-right space-x-2">
-                        <button
-                          onClick={() => handleOpenEditModal(r)}
-                          className="text-xs text-blue-600 hover:text-blue-700 font-semibold cursor-pointer"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          onClick={() => handleDeleteRedirect(r.id)}
-                          className="text-slate-400 hover:text-rose-600 cursor-pointer p-1"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditModal(r)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors border border-transparent hover:border-blue-200 cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteRedirect(r.id)}
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg cursor-pointer transition-colors"
+                            title="Delete rule"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))

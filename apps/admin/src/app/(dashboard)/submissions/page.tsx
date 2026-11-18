@@ -18,13 +18,17 @@ import {
   Loader2,
   X,
   FileSpreadsheet,
+  Pencil,
+  Save,
 } from 'lucide-react';
+import { DataTable, ColumnDef, ExtraAction } from '@/components/ui/data-table';
 
 interface SubmissionItem {
   id: string;
   formId: string;
   status: string;
   data: Record<string, unknown>;
+  notes?: string | null;
   files: string[];
   ip?: string;
   userAgent?: string;
@@ -42,6 +46,8 @@ export default function SubmissionsInboxPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
   const [selectedSub, setSelectedSub] = useState<SubmissionItem | null>(null);
+  const [editingNotes, setEditingNotes] = useState('');
+  const [savingNotes, setSavingNotes] = useState(false);
 
   useEffect(() => {
     if (siteId) {
@@ -65,31 +71,50 @@ export default function SubmissionsInboxPage() {
     }
   }
 
-  async function handleStatusChange(id: string, newStatus: string) {
+  async function handleStatusChange(id: string, newStatus: string, notes?: string) {
     try {
       await apiRequest(`/admin/submissions/${id}/status`, {
         method: 'PATCH',
         siteId,
-        body: { status: newStatus },
+        body: { status: newStatus, ...(notes !== undefined ? { notes } : {}) },
       });
-      setSubmissions(submissions.map((s) => (s.id === id ? { ...s, status: newStatus } : s)));
+      setSubmissions(
+        submissions.map((s) =>
+          s.id === id ? { ...s, status: newStatus, ...(notes !== undefined ? { notes } : {}) } : s,
+        ),
+      );
       if (selectedSub?.id === id) {
-        setSelectedSub({ ...selectedSub, status: newStatus });
+        setSelectedSub({ ...selectedSub, status: newStatus, ...(notes !== undefined ? { notes } : {}) });
       }
     } catch (err) {
       console.error(err);
     }
   }
 
-  async function handleDelete(id: string) {
+  async function handleSaveNotes() {
+    if (!selectedSub) return;
+    setSavingNotes(true);
+    try {
+      await handleStatusChange(selectedSub.id, selectedSub.status, editingNotes);
+    } finally {
+      setSavingNotes(false);
+    }
+  }
+
+  const handleOpenEdit = (sub: SubmissionItem) => {
+    setSelectedSub(sub);
+    setEditingNotes(typeof sub.notes === 'string' ? sub.notes : '');
+  };
+
+  async function handleDelete(sub: SubmissionItem) {
     if (!confirm('Are you sure you want to delete this submission?')) return;
     try {
-      await apiRequest(`/admin/submissions/${id}`, {
+      await apiRequest(`/admin/submissions/${sub.id}`, {
         method: 'DELETE',
         siteId,
       });
-      setSubmissions(submissions.filter((s) => s.id !== id));
-      if (selectedSub?.id === id) setSelectedSub(null);
+      setSubmissions(submissions.filter((s) => s.id !== sub.id));
+      if (selectedSub?.id === sub.id) setSelectedSub(null);
     } catch (err) {
       console.error(err);
     }
@@ -138,6 +163,83 @@ export default function SubmissionsInboxPage() {
     }
   };
 
+  const columns: ColumnDef<SubmissionItem>[] = [
+    {
+      key: 'submitter',
+      header: 'Submitter',
+      isTitle: true,
+      render: (sub) => {
+        const data = sub.data || {};
+        const submitterName = String(data.name || data.fullName || 'Anonymous');
+        const submitterEmail = String(data.email || data.workEmail || '');
+        return (
+          <div>
+            <div className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
+              {submitterName}
+            </div>
+            {submitterEmail && <div className="text-slate-400 font-mono text-[11px]">{submitterEmail}</div>}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'form',
+      header: 'Form Source',
+      render: (sub) => (
+        <span className="font-semibold text-slate-700">{sub.form?.name || 'Inquiry Form'}</span>
+      ),
+    },
+    {
+      key: 'details',
+      header: 'Preview Details',
+      className: 'max-w-xs',
+      render: (sub) => {
+        const data = sub.data || {};
+        return (
+          <span className="text-slate-600 truncate block">
+            {String(data.message || data.details || data.service || '—')}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'createdAt',
+      header: 'Date',
+      render: (sub) => (
+        <span className="text-slate-500 whitespace-nowrap">
+          {new Date(sub.createdAt).toLocaleDateString()} {new Date(sub.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (sub) => (
+        <select
+          value={sub.status}
+          onChange={(e) => handleStatusChange(sub.id, e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+          className={`text-[11px] font-bold px-2 py-1 rounded-md border ${getStatusBadge(sub.status)} focus:outline-none`}
+        >
+          <option value="NEW">NEW</option>
+          <option value="CONTACTED">CONTACTED</option>
+          <option value="QUALIFIED">QUALIFIED</option>
+          <option value="CLOSED">CLOSED</option>
+          <option value="SPAM">SPAM</option>
+        </select>
+      ),
+    },
+  ];
+
+  const extraActions: ExtraAction<SubmissionItem>[] = [
+    {
+      label: 'Delete',
+      icon: Trash2,
+      variant: 'danger',
+      onClick: handleDelete,
+    },
+  ];
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -148,139 +250,60 @@ export default function SubmissionsInboxPage() {
             <span>Submissions Inbox</span>
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Review incoming leads, manage qualification status, and export CSV reports.
+            Review inbound inquiries, project requests, and manage lead response states.
           </p>
         </div>
-        <button
-          onClick={handleExportCsv}
-          className="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-300 text-slate-700 font-semibold text-sm rounded-lg hover:bg-slate-50 shadow-sm transition-all"
-        >
-          <Download className="w-4 h-4 text-slate-600" />
-          <span>Export CSV</span>
-        </button>
-      </div>
-
-      {/* Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-center gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
-        <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && loadSubmissions()}
-            placeholder="Search by name, email, company..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Filter className="w-4 h-4 text-slate-400" />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs border border-slate-200 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleExportCsv}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors shadow-xs"
           >
-            <option value="">All Statuses</option>
-            <option value="NEW">New</option>
-            <option value="CONTACTED">Contacted</option>
-            <option value="QUALIFIED">Qualified</option>
-            <option value="CLOSED">Closed</option>
-            <option value="SPAM">Spam</option>
-          </select>
+            <Download className="w-4 h-4 text-slate-500" />
+            <span>Export CSV</span>
+          </button>
         </div>
       </div>
 
-      {/* Submissions Table */}
-      {loading ? (
-        <div className="flex items-center justify-center p-12 bg-white rounded-xl border border-slate-200">
-          <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-        </div>
-      ) : submissions.length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-xl border border-slate-200 p-8 space-y-2">
-          <Inbox className="w-10 h-10 text-slate-300 mx-auto" />
-          <h3 className="text-sm font-bold text-slate-800">No submissions found</h3>
-          <p className="text-xs text-slate-500">Inbound leads and form submissions will appear here.</p>
-        </div>
-      ) : (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider">
-                <tr>
-                  <th className="py-3 px-4">Form</th>
-                  <th className="py-3 px-4">Submitter</th>
-                  <th className="py-3 px-4">Preview Details</th>
-                  <th className="py-3 px-4">Date</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {submissions.map((sub) => {
-                  const data = sub.data || {};
-                  const submitterName = String(data.name || data.fullName || 'Anonymous');
-                  const submitterEmail = String(data.email || data.workEmail || '');
-                  return (
-                    <tr key={sub.id} className="hover:bg-slate-50 transition-colors">
-                      <td className="py-3 px-4 font-semibold text-slate-900">
-                        {sub.form?.name || 'Form'}
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-slate-800">{submitterName}</div>
-                        {submitterEmail && <div className="text-slate-400 font-mono text-[11px]">{submitterEmail}</div>}
-                      </td>
-                      <td className="py-3 px-4 text-slate-600 max-w-xs truncate">
-                        {String(data.message || data.details || data.service || '—')}
-                      </td>
-                      <td className="py-3 px-4 text-slate-500 whitespace-nowrap">
-                        {new Date(sub.createdAt).toLocaleDateString()} {new Date(sub.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <select
-                          value={sub.status}
-                          onChange={(e) => handleStatusChange(sub.id, e.target.value)}
-                          className={`text-[11px] font-bold px-2 py-1 rounded-md border ${getStatusBadge(sub.status)} focus:outline-none`}
-                        >
-                          <option value="NEW">NEW</option>
-                          <option value="CONTACTED">CONTACTED</option>
-                          <option value="QUALIFIED">QUALIFIED</option>
-                          <option value="CLOSED">CLOSED</option>
-                          <option value="SPAM">SPAM</option>
-                        </select>
-                      </td>
-                      <td className="py-3 px-4 text-right whitespace-nowrap space-x-2">
-                        <button
-                          onClick={() => setSelectedSub(sub)}
-                          className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded"
-                          title="View Details"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(sub.id)}
-                          className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      {/* Filter Tabs */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        {['', 'NEW', 'CONTACTED', 'QUALIFIED', 'CLOSED', 'SPAM'].map((st) => (
+          <button
+            key={st}
+            onClick={() => setStatusFilter(st)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              statusFilter === st
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'text-slate-600 hover:bg-slate-100 bg-white border border-slate-200'
+            }`}
+          >
+            {st || 'All Submissions'}
+          </button>
+        ))}
+      </div>
+
+      <DataTable
+        data={submissions}
+        columns={columns}
+        loading={loading}
+        onEdit={handleOpenEdit}
+        editLabel="Review"
+        extraActions={extraActions}
+        emptyMessage="No submissions found. Inbound leads and form submissions will appear here."
+        searchable
+        onSearch={(q) => {
+          setSearch(q);
+          loadSubmissions();
+        }}
+      />
 
       {/* Submission Detail Modal */}
       {selectedSub && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-xl w-full border border-slate-200 shadow-2xl p-6 space-y-6">
+          <div className="bg-white rounded-2xl max-w-xl w-full border border-slate-200 shadow-2xl p-6 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">
-                  {selectedSub.form?.name} Submission
+                  {selectedSub.form?.name || 'Inquiry'} Submission
                 </h3>
                 <span className="text-xs text-slate-400 font-mono">ID: {selectedSub.id}</span>
               </div>
@@ -299,12 +322,35 @@ export default function SubmissionsInboxPage() {
                 {Object.entries(selectedSub.data || {}).map(([key, val]) => (
                   <div key={key} className="grid grid-cols-3 p-2.5">
                     <span className="font-semibold text-slate-600">{key}</span>
-                    <span className="col-span-2 text-slate-900 word-break">
+                    <span className="col-span-2 text-slate-900 break-words">
                       {typeof val === 'object' ? JSON.stringify(val) : String(val)}
                     </span>
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* Internal Notes */}
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                Internal Review Notes
+              </label>
+              <textarea
+                rows={3}
+                value={editingNotes}
+                onChange={(e) => setEditingNotes(e.target.value)}
+                placeholder="Add notes about this lead (e.g. called on Tuesday, scheduled demo...)"
+                className="w-full p-2.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800"
+              />
+              <button
+                type="button"
+                onClick={handleSaveNotes}
+                disabled={savingNotes}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-xs disabled:opacity-50"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{savingNotes ? 'Saving...' : 'Save Notes'}</span>
+              </button>
             </div>
 
             {/* Metadata */}
@@ -315,12 +361,12 @@ export default function SubmissionsInboxPage() {
               {selectedSub.userAgent && <div className="truncate"><strong>User Agent:</strong> {selectedSub.userAgent}</div>}
             </div>
 
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-semibold text-slate-600">Status:</span>
                 <select
                   value={selectedSub.status}
-                  onChange={(e) => handleStatusChange(selectedSub.id, e.target.value)}
+                  onChange={(e) => handleStatusChange(selectedSub.id, e.target.value, editingNotes)}
                   className={`text-xs font-bold px-2 py-1 rounded-md border ${getStatusBadge(selectedSub.status)}`}
                 >
                   <option value="NEW">NEW</option>

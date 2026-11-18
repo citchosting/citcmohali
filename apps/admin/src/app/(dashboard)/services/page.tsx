@@ -9,6 +9,7 @@ import {
   Briefcase,
   Plus,
   Edit3,
+  Pencil,
   Copy,
   Trash2,
   CheckCircle,
@@ -236,19 +237,23 @@ export default function ServicesPage() {
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
                 {filtered.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3 px-4 font-semibold text-slate-900">
-                      <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                  <tr key={item.id} className="hover:bg-slate-50/70 transition-colors group">
+                    <td className="py-3 px-4">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEdit(item)}
+                        className="text-left font-semibold text-slate-900 group-hover:text-blue-600 transition-colors flex items-center gap-2"
+                      >
+                        <div className="w-7 h-7 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center font-bold shrink-0">
                           <Briefcase className="w-3.5 h-3.5" />
                         </div>
                         <div>
-                          <span>{item.title}</span>
+                          <span className="hover:underline">{item.title}</span>
                           <p className="text-[11px] text-slate-400 font-normal line-clamp-1">
                             {item.excerpt}
                           </p>
                         </div>
-                      </div>
+                      </button>
                     </td>
                     <td className="py-3 px-4 font-mono text-slate-500">/services/{item.slug}</td>
                     <td className="py-3 px-4">
@@ -269,27 +274,31 @@ export default function ServicesPage() {
                     </td>
                     <td className="py-3 px-4 text-slate-500 font-mono">{item.sortOrder}</td>
                     <td className="py-3 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1">
+                      <div className="flex items-center justify-end gap-1.5">
                         <button
+                          type="button"
                           onClick={() => handleOpenEdit(item)}
-                          className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-md transition-colors"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-blue-600 hover:bg-blue-50 transition-colors border border-transparent hover:border-blue-200"
                           title="Edit Service"
                         >
-                          <Edit3 className="w-4 h-4" />
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Edit</span>
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleDuplicate(item.id)}
-                          className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"
+                          className="p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"
                           title="Duplicate"
                         >
-                          <Copy className="w-4 h-4" />
+                          <Copy className="w-3.5 h-3.5" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleDelete(item.id, item.title)}
-                          className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-slate-100 rounded-md transition-colors"
+                          className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
                           title="Delete"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </td>

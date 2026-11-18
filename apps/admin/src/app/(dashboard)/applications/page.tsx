@@ -19,7 +19,10 @@ import {
   CheckCircle2,
   AlertCircle,
   Eye,
+  Pencil,
+  Save,
 } from 'lucide-react';
+import { DataTable, ColumnDef, ExtraAction } from '@/components/ui/data-table';
 
 interface ApplicationItem {
   id: string;
@@ -27,7 +30,7 @@ interface ApplicationItem {
   email: string;
   phone?: string;
   coverLetter?: string;
-  data?: { experience?: string };
+  data?: { experience?: string; notes?: string };
   resumeMediaId: string;
   status: string;
   createdAt: string;
@@ -43,6 +46,8 @@ export default function ApplicationsPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
   const [selectedApp, setSelectedApp] = useState<ApplicationItem | null>(null);
+  const [editingNotes, setEditingNotes] = useState('');
+  const [savingNotes, setSavingNotes] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -67,21 +72,50 @@ export default function ApplicationsPage() {
     }
   }
 
-  async function handleStatusChange(id: string, newStatus: string) {
+  async function handleStatusChange(id: string, newStatus: string, notes?: string) {
     try {
       await apiRequest(`/admin/applications/${id}/status`, {
         method: 'PATCH',
         siteId,
-        body: { status: newStatus },
+        body: { status: newStatus, ...(notes !== undefined ? { notes } : {}) },
       });
-      setApplications(applications.map((a) => (a.id === id ? { ...a, status: newStatus } : a)));
+      setApplications(
+        applications.map((a) =>
+          a.id === id
+            ? {
+                ...a,
+                status: newStatus,
+                data: { ...(a.data || {}), ...(notes !== undefined ? { notes } : {}) },
+              }
+            : a,
+        ),
+      );
       if (selectedApp?.id === id) {
-        setSelectedApp({ ...selectedApp, status: newStatus });
+        setSelectedApp({
+          ...selectedApp,
+          status: newStatus,
+          data: { ...(selectedApp.data || {}), ...(notes !== undefined ? { notes } : {}) },
+        });
       }
     } catch (err) {
       console.error(err);
     }
   }
+
+  async function handleSaveNotes() {
+    if (!selectedApp) return;
+    setSavingNotes(true);
+    try {
+      await handleStatusChange(selectedApp.id, selectedApp.status, editingNotes);
+    } finally {
+      setSavingNotes(false);
+    }
+  }
+
+  const handleOpenReview = (app: ApplicationItem) => {
+    setSelectedApp(app);
+    setEditingNotes(app.data?.notes || '');
+  };
 
   async function handleDownloadResume(applicationId: string, candidateName: string) {
     setDownloadingId(applicationId);
@@ -136,6 +170,72 @@ export default function ApplicationsPage() {
     }
   };
 
+  const columns: ColumnDef<ApplicationItem>[] = [
+    {
+      key: 'name',
+      header: 'Candidate',
+      isTitle: true,
+      render: (app) => (
+        <div>
+          <div className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors">
+            {app.name}
+          </div>
+          <div className="text-slate-400 font-mono text-[11px]">{app.email}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'job',
+      header: 'Role / Department',
+      render: (app) => (
+        <div>
+          <div className="font-semibold text-slate-800">{app.job?.title || 'Open Position'}</div>
+          <div className="text-slate-400 text-[11px]">{app.job?.department}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'experience',
+      header: 'Experience',
+      render: (app) => <span className="text-slate-600">{app.data?.experience || '—'}</span>,
+    },
+    {
+      key: 'createdAt',
+      header: 'Applied Date',
+      render: (app) => (
+        <span className="text-slate-500 whitespace-nowrap">
+          {new Date(app.createdAt).toLocaleDateString()}
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Pipeline Status',
+      render: (app) => (
+        <select
+          value={app.status}
+          onChange={(e) => handleStatusChange(app.id, e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+          className={`text-[11px] font-bold px-2 py-1 rounded-md border ${getStatusBadge(app.status)} focus:outline-none`}
+        >
+          <option value="NEW">NEW</option>
+          <option value="SHORTLISTED">SHORTLISTED</option>
+          <option value="INTERVIEW">INTERVIEW</option>
+          <option value="OFFERED">OFFERED</option>
+          <option value="REJECTED">REJECTED</option>
+        </select>
+      ),
+    },
+  ];
+
+  const extraActions: ExtraAction<ApplicationItem>[] = [
+    {
+      label: 'Download Resume',
+      icon: Download,
+      onClick: (app) => handleDownloadResume(app.id, app.name),
+    },
+  ];
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -151,125 +251,42 @@ export default function ApplicationsPage() {
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-center gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
-        <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && loadApplications()}
-            placeholder="Search candidates by name, email, role..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Filter className="w-4 h-4 text-slate-400" />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs border border-slate-200 rounded-lg px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+      {/* Filter Tabs */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        {['', 'NEW', 'SHORTLISTED', 'INTERVIEW', 'OFFERED', 'REJECTED'].map((st) => (
+          <button
+            key={st}
+            onClick={() => setStatusFilter(st)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              statusFilter === st
+                ? 'bg-slate-900 text-white shadow-xs'
+                : 'text-slate-600 hover:bg-slate-100 bg-white border border-slate-200'
+            }`}
           >
-            <option value="">All Pipeline Stages</option>
-            <option value="NEW">New</option>
-            <option value="SHORTLISTED">Shortlisted</option>
-            <option value="INTERVIEW">Interview</option>
-            <option value="OFFERED">Offered</option>
-            <option value="REJECTED">Rejected</option>
-          </select>
-        </div>
+            {st || 'All Candidates'}
+          </button>
+        ))}
       </div>
 
-      {/* Applications Table */}
-      {loading ? (
-        <div className="flex items-center justify-center p-12 bg-white rounded-xl border border-slate-200">
-          <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-        </div>
-      ) : applications.length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-xl border border-slate-200 p-8 space-y-2">
-          <UserCheck className="w-10 h-10 text-slate-300 mx-auto" />
-          <h3 className="text-sm font-bold text-slate-800">No applications received yet</h3>
-          <p className="text-xs text-slate-500">Candidate resumes submitted through career pages will appear here.</p>
-        </div>
-      ) : (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider">
-                <tr>
-                  <th className="py-3 px-4">Candidate</th>
-                  <th className="py-3 px-4">Role / Department</th>
-                  <th className="py-3 px-4">Experience</th>
-                  <th className="py-3 px-4">Applied Date</th>
-                  <th className="py-3 px-4">Pipeline Status</th>
-                  <th className="py-3 px-4 text-right">Resume</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {applications.map((app) => (
-                  <tr key={app.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-slate-900">{app.name}</div>
-                      <div className="text-slate-400 font-mono text-[11px]">{app.email}</div>
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="font-semibold text-slate-800">{app.job?.title || 'Open Position'}</div>
-                      <div className="text-slate-400 text-[11px]">{app.job?.department}</div>
-                    </td>
-                    <td className="py-3 px-4 text-slate-600">
-                      {app.data?.experience || '—'}
-                    </td>
-                    <td className="py-3 px-4 text-slate-500 whitespace-nowrap">
-                      {new Date(app.createdAt).toLocaleDateString()}
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <select
-                        value={app.status}
-                        onChange={(e) => handleStatusChange(app.id, e.target.value)}
-                        className={`text-[11px] font-bold px-2 py-1 rounded-md border ${getStatusBadge(app.status)} focus:outline-none`}
-                      >
-                        <option value="NEW">NEW</option>
-                        <option value="SHORTLISTED">SHORTLISTED</option>
-                        <option value="INTERVIEW">INTERVIEW</option>
-                        <option value="OFFERED">OFFERED</option>
-                        <option value="REJECTED">REJECTED</option>
-                      </select>
-                    </td>
-                    <td className="py-3 px-4 text-right whitespace-nowrap space-x-2">
-                      <button
-                        onClick={() => setSelectedApp(app)}
-                        className="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded"
-                        title="View Application Details"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDownloadResume(app.id, app.name)}
-                        disabled={downloadingId === app.id}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors disabled:opacity-50"
-                        title="Download Resume PDF"
-                      >
-                        {downloadingId === app.id ? (
-                          <Loader2 className="w-3 h-3 animate-spin" />
-                        ) : (
-                          <Download className="w-3 h-3" />
-                        )}
-                        <span>Resume</span>
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      <DataTable
+        data={applications}
+        columns={columns}
+        loading={loading}
+        onEdit={handleOpenReview}
+        editLabel="Review"
+        extraActions={extraActions}
+        emptyMessage="No applications found. Candidate applications will appear here."
+        searchable
+        onSearch={(q) => {
+          setSearch(q);
+          loadApplications();
+        }}
+      />
 
       {/* Candidate Detail Modal */}
       {selectedApp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl p-6 space-y-5">
+          <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl p-6 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">{selectedApp.name}</h3>
@@ -284,37 +301,88 @@ export default function ApplicationsPage() {
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-lg border border-slate-100">
-                <div><strong>Email:</strong> {selectedApp.email}</div>
-                <div><strong>Phone:</strong> {selectedApp.phone || 'N/A'}</div>
-                <div><strong>Department:</strong> {selectedApp.job?.department || 'N/A'}</div>
-                <div><strong>Applied:</strong> {new Date(selectedApp.createdAt).toLocaleDateString()}</div>
+              <div className="flex items-center gap-2 text-slate-600">
+                <Mail className="w-4 h-4 text-slate-400" />
+                <a href={`mailto:${selectedApp.email}`} className="text-blue-600 hover:underline">
+                  {selectedApp.email}
+                </a>
               </div>
-
-              {selectedApp.coverLetter && (
-                <div className="space-y-1">
-                  <h4 className="font-bold text-slate-700 uppercase tracking-wider text-[11px]">Cover Letter / Note</h4>
-                  <p className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-slate-700 whitespace-pre-line leading-relaxed">
-                    {selectedApp.coverLetter}
-                  </p>
+              {selectedApp.phone && (
+                <div className="flex items-center gap-2 text-slate-600">
+                  <Phone className="w-4 h-4 text-slate-400" />
+                  <span>{selectedApp.phone}</span>
                 </div>
               )}
+              <div className="flex items-center gap-2 text-slate-600">
+                <Briefcase className="w-4 h-4 text-slate-400" />
+                <span>Department: {selectedApp.job?.department}</span>
+              </div>
+              <div className="flex items-center gap-2 text-slate-600">
+                <Calendar className="w-4 h-4 text-slate-400" />
+                <span>Applied: {new Date(selectedApp.createdAt).toLocaleDateString()}</span>
+              </div>
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+            {selectedApp.coverLetter && (
+              <div className="space-y-1.5">
+                <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">Cover Letter</span>
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-700 whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto">
+                  {selectedApp.coverLetter}
+                </div>
+              </div>
+            )}
+
+            {/* Internal HR Notes */}
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                Internal HR Review Notes
+              </label>
+              <textarea
+                rows={3}
+                value={editingNotes}
+                onChange={(e) => setEditingNotes(e.target.value)}
+                placeholder="Candidate feedback, interview scorecard, next steps..."
+                className="w-full p-2.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800"
+              />
+              <button
+                type="button"
+                onClick={handleSaveNotes}
+                disabled={savingNotes}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-xs disabled:opacity-50"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{savingNotes ? 'Saving...' : 'Save HR Notes'}</span>
+              </button>
+            </div>
+
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
               <button
                 onClick={() => handleDownloadResume(selectedApp.id, selectedApp.name)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                disabled={downloadingId === selectedApp.id}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors shadow-xs"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>Download Resume</span>
+                {downloadingId === selectedApp.id ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Download className="w-4 h-4" />
+                )}
+                <span>Download Resume PDF</span>
               </button>
-              <button
-                onClick={() => setSelectedApp(null)}
-                className="px-4 py-1.5 bg-slate-100 text-slate-700 text-xs font-semibold rounded-lg hover:bg-slate-200"
-              >
-                Close
-              </button>
+
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-slate-600">Status:</span>
+                <select
+                  value={selectedApp.status}
+                  onChange={(e) => handleStatusChange(selectedApp.id, e.target.value, editingNotes)}
+                  className={`text-xs font-bold px-2 py-1 rounded-md border ${getStatusBadge(selectedApp.status)}`}
+                >
+                  <option value="NEW">NEW</option>
+                  <option value="SHORTLISTED">SHORTLISTED</option>
+                  <option value="INTERVIEW">INTERVIEW</option>
+                  <option value="OFFERED">OFFERED</option>
+                  <option value="REJECTED">REJECTED</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>

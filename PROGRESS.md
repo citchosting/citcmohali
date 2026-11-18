@@ -297,3 +297,9 @@
   - [x] Updated `README.md` with "Deploying for Another Domain" instructions.
 - [x] Step 2.H — Master Documentation Updates:
   - [x] Updated `AGENTS.md`, `docs/DECISIONS.md`, `PROGRESS.md`, and core architecture docs.
+- [x] Step 3 — Verification, Color Contrast & Auth Fixes:
+  - [x] Removed obsolete multi-tenant demo sites from DB so single site context resolves unambiguously to `key: "main"`.
+  - [x] Active theme aligned to `Sapphire Corporate` with verified WCAG AAA contrast tokens.
+  - [x] Replaced invalid nested arbitrary Tailwind classes `text-[var(--color-text,...)]` with clean `text-[var(--color-text)]` and default heading/body colors in `globals.css`.
+  - [x] Fixed admin session persistence across browser refreshes by returning and persisting rotating refresh token.
+  - [x] Quality gates verified: `pnpm typecheck` (10/10 packages passed), `pnpm test` (12/12 suites passed), `pnpm lint` (0 errors), `pnpm build` (clean standalone outputs).

@@ -408,4 +408,28 @@ export class CentreCollectionsController {
   updateLead(@CurrentSite() site: SiteContext, @Param('id') id: string, @Body() data: Record<string, unknown>) {
     return this.service.updateLead(site.id, id, data);
   }
+
+  // =========================================================================
+  // ADMIN TEAM CRUD
+  // =========================================================================
+  @Post('admin/team')
+  @UseGuards(AuthGuard, SiteScopeGuard, RbacGuard)
+  @Permissions('team.create')
+  createTeamMember(@CurrentSite() site: SiteContext, @Body() data: Record<string, unknown>) {
+    return this.service.createTeamMember(site.id, data);
+  }
+
+  @Put('admin/team/:id')
+  @UseGuards(AuthGuard, SiteScopeGuard, RbacGuard)
+  @Permissions('team.update')
+  updateTeamMember(@CurrentSite() site: SiteContext, @Param('id') id: string, @Body() data: Record<string, unknown>) {
+    return this.service.updateTeamMember(site.id, id, data);
+  }
+
+  @Delete('admin/team/:id')
+  @UseGuards(AuthGuard, SiteScopeGuard, RbacGuard)
+  @Permissions('team.delete')
+  deleteTeamMember(@CurrentSite() site: SiteContext, @Param('id') id: string) {
+    return this.service.deleteTeamMember(site.id, id);
+  }
 }

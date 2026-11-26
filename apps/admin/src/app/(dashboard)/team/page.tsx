@@ -1,10 +1,13 @@
 'use client';
 // apps/admin/src/app/(dashboard)/team/page.tsx
 
-import React, { useState, useEffect } from 'react';
-import { useAuth } from '@/contexts/auth-context';
+import React, { useEffect, useState } from 'react';
 import { apiRequest, ApiError } from '@/lib/api';
-import { Users, Plus, Edit3, Trash2, Search, X, Save, Loader2, Shield } from 'lucide-react';
+import { DataTable, type ColumnDef } from '@/components/ui/data-table';
+import { MediaField } from '@/components/media';
+import { Plus, Trash2, X, Loader2 } from 'lucide-react';
+
+type TeamKind = 'TRAINER' | 'CENTRE_HEAD' | 'STAFF';
 
 interface TeamItem {
   id: string;
@@ -12,24 +15,32 @@ interface TeamItem {
   slug: string;
   designation: string;
   department?: string;
+  kind?: TeamKind;
+  photoId?: string;
+  experienceYears?: number;
+  specialisations?: string[];
+  companiesWorkedAt?: string[];
+  linkedinUrl?: string;
+  status?: string;
   sortOrder: number;
 }
 
-export default function TeamAdminPage() {
-  const { activeSite } = useAuth();
-  const siteId = activeSite?.siteId;
+const KIND_TABS: { key: 'ALL' | TeamKind; label: string }[] = [
+  { key: 'ALL', label: 'All' },
+  { key: 'TRAINER', label: 'Trainers' },
+  { key: 'CENTRE_HEAD', label: 'Centre Head' },
+  { key: 'STAFF', label: 'Staff' },
+];
 
+export default function TeamAdminPage() {
   const [team, setTeam] = useState<TeamItem[]>([]);
+  const [kindTab, setKindTab] = useState<'ALL' | TeamKind>('ALL');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  const [editingItem, setEditingItem] = useState<TeamItem | null>(null);
-  const [isNew, setIsNew] = useState(false);
-  const [modalOpen, setModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<Partial<TeamItem> | null>(null);
   const [saving, setSaving] = useState(false);
 
   const fetchTeam = async () => {
-    if (!siteId) return;
     setLoading(true);
     try {
       const data = await apiRequest<TeamItem[]>('/admin/team');
@@ -43,31 +54,28 @@ export default function TeamAdminPage() {
 
   useEffect(() => {
     fetchTeam();
-  }, [siteId]);
+  }, []);
 
-  const handleOpenNew = () => {
-    setEditingItem({
-      id: '',
-      name: '',
-      slug: '',
-      designation: '',
-      department: 'Engineering',
-      sortOrder: team.length,
-    });
-    setIsNew(true);
-    setModalOpen(true);
-  };
+  const filtered = kindTab === 'ALL' ? team : team.filter((m) => (m.kind || 'STAFF') === kindTab);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingItem || !siteId) return;
+    if (!editingItem) return;
     setSaving(true);
+    setError(null);
     try {
-      await apiRequest('/admin/team', {
-        method: 'POST',
-        body: JSON.stringify(editingItem),
-      });
-      setModalOpen(false);
+      if (editingItem.id) {
+        await apiRequest(`/admin/team/${editingItem.id}`, {
+          method: 'PUT',
+          body: JSON.stringify(editingItem),
+        });
+      } else {
+        await apiRequest('/admin/team', {
+          method: 'POST',
+          body: JSON.stringify(editingItem),
+        });
+      }
+      setEditingItem(null);
       await fetchTeam();
     } catch (err: unknown) {
       setError(err instanceof ApiError ? err.message : 'Save failed');
@@ -76,115 +84,178 @@ export default function TeamAdminPage() {
     }
   };
 
+  const handleDelete = async (row: TeamItem) => {
+    if (!confirm(`Delete "${row.name}"?`)) return;
+    await apiRequest(`/admin/team/${row.id}`, { method: 'DELETE' });
+    await fetchTeam();
+  };
+
+  const columns: ColumnDef<TeamItem>[] = [
+    { key: 'name', header: 'Name', isTitle: true },
+    { key: 'designation', header: 'Designation' },
+    {
+      key: 'kind',
+      header: 'Kind',
+      render: (r) => (
+        <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+          {r.kind || 'STAFF'}
+        </span>
+      ),
+    },
+    {
+      key: 'experienceYears',
+      header: 'Experience',
+      render: (r) => (r.experienceYears ? `${r.experienceYears} yrs` : '—'),
+    },
+  ];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Team Members & Leadership</h1>
-          <p className="text-xs text-slate-500">Manage leadership profiles, bios, and team department structures.</p>
+          <h1 className="text-2xl font-bold text-slate-900">Trainers & Team</h1>
+          <p className="text-sm text-slate-500">Manage trainers, Centre Head, and staff profiles.</p>
         </div>
         <button
-          onClick={handleOpenNew}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-xs transition-colors cursor-pointer"
+          onClick={() =>
+            setEditingItem({
+              name: '',
+              slug: '',
+              designation: '',
+              kind: kindTab === 'ALL' ? 'TRAINER' : kindTab,
+              status: 'PUBLISHED',
+              sortOrder: team.length,
+            })
+          }
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm"
         >
-          <Plus className="w-4 h-4" />
-          <span>Add Member</span>
+          <Plus className="w-4 h-4" /> Add Member
         </button>
       </div>
 
-      {error && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">{error}</div>}
-
-      <div className="rounded-xl border border-slate-200 bg-white shadow-xs overflow-hidden">
-        {loading ? (
-          <div className="p-12 text-center text-slate-400 text-xs">Loading team...</div>
-        ) : team.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 text-xs">No team members found.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-slate-500 font-semibold uppercase tracking-wider">
-                  <th className="py-3 px-4">Member Name</th>
-                  <th className="py-3 px-4">Designation</th>
-                  <th className="py-3 px-4">Department</th>
-                  <th className="py-3 px-4">Order</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-slate-700">
-                {team.map((m) => (
-                  <tr key={m.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3 px-4 font-semibold text-slate-900">
-                      <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center">
-                          {m.name[0]}
-                        </div>
-                        <span>{m.name}</span>
-                      </div>
-                    </td>
-                    <td className="py-3 px-4 text-slate-600">{m.designation}</td>
-                    <td className="py-3 px-4 text-slate-500">{m.department || 'Executive'}</td>
-                    <td className="py-3 px-4 text-slate-500 font-mono">{m.sortOrder}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+      {/* Kind Tabs */}
+      <div className="flex gap-1 border-b border-slate-200 pb-2">
+        {KIND_TABS.map((t) => (
+          <button
+            key={t.key}
+            onClick={() => setKindTab(t.key)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
+              kindTab === t.key ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      {modalOpen && editingItem && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <h2 className="text-base font-bold text-slate-900">Add Team Member</h2>
-              <button onClick={() => setModalOpen(false)} className="p-1 text-slate-400 hover:text-slate-700"><X className="w-5 h-5" /></button>
+      {error && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">{error}</div>}
+
+      <DataTable
+        data={filtered}
+        columns={columns}
+        loading={loading}
+        onEdit={(r) => setEditingItem({ ...r })}
+        extraActions={[{ label: 'Delete', icon: Trash2, variant: 'danger', onClick: handleDelete }]}
+      />
+
+      {editingItem && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
+          <form onSubmit={handleSave} className="bg-white rounded-xl max-w-lg w-full p-6 space-y-4 shadow-xl my-8">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold">{editingItem.id ? 'Edit Member' : 'Add Member'}</h2>
+              <button type="button" onClick={() => setEditingItem(null)}>
+                <X className="w-5 h-5 text-slate-400" />
+              </button>
             </div>
-            <form onSubmit={handleSave} className="p-6 space-y-4">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Full Name *</label>
                 <input
                   type="text"
                   required
-                  value={editingItem.name}
+                  value={editingItem.name || ''}
                   onChange={(e) => {
                     const name = e.target.value;
-                    const slug = name.toLowerCase().replace(/[^\w-]+/g, '-');
+                    const slug = !editingItem.id
+                      ? name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+                      : editingItem.slug;
                     setEditingItem({ ...editingItem, name, slug });
                   }}
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800"
-                  placeholder="e.g. Vikram Malhotra"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Designation *</label>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Kind</label>
+                <select
+                  value={editingItem.kind || 'TRAINER'}
+                  onChange={(e) => setEditingItem({ ...editingItem, kind: e.target.value as TeamKind })}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+                >
+                  <option value="TRAINER">Trainer</option>
+                  <option value="CENTRE_HEAD">Centre Head</option>
+                  <option value="STAFF">Staff</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Designation *</label>
                 <input
                   type="text"
                   required
-                  value={editingItem.designation}
+                  value={editingItem.designation || ''}
                   onChange={(e) => setEditingItem({ ...editingItem, designation: e.target.value })}
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800"
-                  placeholder="e.g. Chief Technology Officer"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Department</label>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Experience (Years)</label>
                 <input
-                  type="text"
-                  value={editingItem.department}
-                  onChange={(e) => setEditingItem({ ...editingItem, department: e.target.value })}
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800"
-                  placeholder="e.g. Executive / Engineering"
+                  type="number"
+                  value={editingItem.experienceYears ?? ''}
+                  onChange={(e) =>
+                    setEditingItem({
+                      ...editingItem,
+                      experienceYears: e.target.value ? Number(e.target.value) : undefined,
+                    })
+                  }
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
                 />
               </div>
-              <div className="pt-4 border-t border-slate-200 flex items-center justify-end gap-3">
-                <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 border rounded-lg text-xs font-semibold text-slate-700">Cancel</button>
-                <button type="submit" disabled={saving} className="px-5 py-2 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 disabled:opacity-50">Save Member</button>
-              </div>
-            </form>
-          </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Specialisations (comma-separated)</label>
+              <input
+                type="text"
+                value={(editingItem.specialisations || []).join(', ')}
+                onChange={(e) =>
+                  setEditingItem({
+                    ...editingItem,
+                    specialisations: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
+                  })
+                }
+                placeholder="React, Node.js, Python"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
+              />
+            </div>
+            <MediaField
+              label="Photo"
+              value={editingItem.photoId || ''}
+              onChange={(id) => setEditingItem({ ...editingItem, photoId: id || undefined })}
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setEditingItem(null)} className="px-4 py-2 text-sm text-slate-600">
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium"
+              >
+                {saving && <Loader2 className="w-4 h-4 animate-spin" />} Save Member
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>
   );
 }
-

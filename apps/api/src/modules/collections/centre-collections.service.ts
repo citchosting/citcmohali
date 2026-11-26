@@ -1,6 +1,6 @@
 // apps/api/src/modules/collections/centre-collections.service.ts
 import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
-import { prisma, Prisma, ContentStatus, BatchStatus, EventType, ReviewSource, LeadStatus } from '@citc/db';
+import { prisma, Prisma, ContentStatus, BatchStatus, EventType, ReviewSource, LeadStatus, TeamKind } from '@citc/db';
 import { loadConfig } from '@citc/config';
 import { RevalidateService } from '../revalidate/revalidate.service.js';
 import { CentreContextService } from '../settings/centre-context.service.js';
@@ -912,5 +912,65 @@ export class CentreCollectionsService {
     });
     if (!album) throw new NotFoundException(`Album /${slug} not found`);
     return album;
+  }
+
+  // =========================================================================
+  // TEAM / TRAINERS (Doc 16)
+  // =========================================================================
+  async createTeamMember(siteId: string, data: Record<string, unknown>) {
+    const created = await prisma.teamMember.create({
+      data: {
+        siteId,
+        name: String(data.name || ''),
+        slug: String(data.slug || ''),
+        designation: String(data.designation || ''),
+        department: data.department ? String(data.department) : undefined,
+        kind: (data.kind as TeamKind) || 'TRAINER',
+        photoId: data.photoId ? String(data.photoId) : undefined,
+        experienceYears: data.experienceYears !== undefined && data.experienceYears !== null ? Number(data.experienceYears) : undefined,
+        specialisations: Array.isArray(data.specialisations) ? data.specialisations.map(String) : [],
+        companiesWorkedAt: Array.isArray(data.companiesWorkedAt) ? data.companiesWorkedAt.map(String) : [],
+        linkedinUrl: data.linkedinUrl ? String(data.linkedinUrl) : undefined,
+        bio: (data.bio as Prisma.InputJsonValue) ?? undefined,
+        status: (data.status as ContentStatus) || 'PUBLISHED',
+        sortOrder: Number(data.sortOrder ?? 0),
+        isSample: Boolean(data.isSample ?? false),
+      },
+    });
+    await this.triggerRevalidation(siteId, ['team'], true);
+    return created;
+  }
+
+  async updateTeamMember(siteId: string, id: string, data: Record<string, unknown>) {
+    const existing = await prisma.teamMember.findFirst({ where: { id, siteId, deletedAt: null } });
+    if (!existing) throw new NotFoundException(`TeamMember ${id} not found`);
+    const updated = await prisma.teamMember.update({
+      where: { id },
+      data: {
+        name: data.name !== undefined ? String(data.name) : undefined,
+        slug: data.slug !== undefined ? String(data.slug) : undefined,
+        designation: data.designation !== undefined ? String(data.designation) : undefined,
+        department: data.department !== undefined ? (data.department ? String(data.department) : null) : undefined,
+        kind: data.kind as TeamKind | undefined,
+        photoId: data.photoId !== undefined ? (data.photoId ? String(data.photoId) : null) : undefined,
+        experienceYears: data.experienceYears !== undefined ? (data.experienceYears !== null ? Number(data.experienceYears) : null) : undefined,
+        specialisations: Array.isArray(data.specialisations) ? data.specialisations.map(String) : undefined,
+        companiesWorkedAt: Array.isArray(data.companiesWorkedAt) ? data.companiesWorkedAt.map(String) : undefined,
+        linkedinUrl: data.linkedinUrl !== undefined ? (data.linkedinUrl ? String(data.linkedinUrl) : null) : undefined,
+        status: data.status as ContentStatus | undefined,
+        sortOrder: data.sortOrder !== undefined ? Number(data.sortOrder) : undefined,
+        isSample: data.isSample !== undefined ? Boolean(data.isSample) : undefined,
+      },
+    });
+    await this.triggerRevalidation(siteId, ['team'], true);
+    return updated;
+  }
+
+  async deleteTeamMember(siteId: string, id: string) {
+    const existing = await prisma.teamMember.findFirst({ where: { id, siteId, deletedAt: null } });
+    if (!existing) throw new NotFoundException(`TeamMember ${id} not found`);
+    await prisma.teamMember.update({ where: { id }, data: { deletedAt: new Date() } });
+    await this.triggerRevalidation(siteId, ['team'], true);
+    return { success: true };
   }
 }

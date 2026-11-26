@@ -13,6 +13,8 @@ interface FaqItem {
   question: string;
   answer: unknown;
   group?: string;
+  scope?: 'CENTRE' | 'COURSE' | 'GENERAL';
+  courseId?: string;
   sortOrder: number;
 }
 
@@ -50,8 +52,9 @@ export default function FaqsAdminPage() {
     setEditingItem({
       id: '',
       question: '',
-      answer: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'CITC delivers 99.99% uptime guarantees backed by automated failover...' }] }] },
+      answer: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '' }] }] },
       group: 'General',
+      scope: 'CENTRE',
       sortOrder: faqs.length,
     });
     setIsNew(true);
@@ -115,6 +118,15 @@ export default function FaqsAdminPage() {
       ),
     },
     {
+      key: 'scope',
+      header: 'Scope',
+      render: (item) => (
+        <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+          {item.scope || 'GENERAL'}
+        </span>
+      ),
+    },
+    {
       key: 'group',
       header: 'Group',
       render: (item) => <span className="text-slate-500 font-medium">{item.group || 'General'}</span>,
@@ -154,6 +166,24 @@ export default function FaqsAdminPage() {
         </button>
       </div>
 
+      {(() => {
+        const centreCount = faqs.filter((f) => f.scope === 'CENTRE' || f.scope === 'COURSE').length;
+        const generalCount = faqs.length - centreCount;
+        const pct = faqs.length > 0 ? Math.round((centreCount / faqs.length) * 100) : 100;
+        return (
+          <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+            <span className="font-medium text-slate-700">
+              Scope Breakdown: <strong>{centreCount} centre</strong> / <strong>{generalCount} general</strong> ({pct}% centre-specific)
+            </span>
+            {faqs.length > 0 && pct < 50 && (
+              <span className="text-amber-700 font-medium">
+                Warning: Less than 50% of FAQs are centre-specific. Add local centre FAQs for better SEO/GEO.
+              </span>
+            )}
+          </div>
+        );
+      })()}
+
       {error && <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs">{error}</div>}
 
       <DataTable
@@ -187,15 +217,31 @@ export default function FaqsAdminPage() {
                   placeholder="e.g. How do you guarantee zero-downtime database migration?"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Group / Category</label>
-                <input
-                  type="text"
-                  value={editingItem.group}
-                  onChange={(e) => setEditingItem({ ...editingItem, group: e.target.value })}
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800"
-                  placeholder="e.g. Architecture / SLA / Pricing"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Group / Category</label>
+                  <input
+                    type="text"
+                    value={editingItem.group || ''}
+                    onChange={(e) => setEditingItem({ ...editingItem, group: e.target.value })}
+                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800"
+                    placeholder="e.g. Admissions / Fees / Placement"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Scope</label>
+                  <select
+                    value={editingItem.scope || 'GENERAL'}
+                    onChange={(e) =>
+                      setEditingItem({ ...editingItem, scope: e.target.value as 'CENTRE' | 'COURSE' | 'GENERAL' })
+                    }
+                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800"
+                  >
+                    <option value="CENTRE">CENTRE (Centre-specific)</option>
+                    <option value="COURSE">COURSE (Course-specific)</option>
+                    <option value="GENERAL">GENERAL</option>
+                  </select>
+                </div>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Answer (Rich Text)</label>

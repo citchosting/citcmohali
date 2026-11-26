@@ -53,6 +53,15 @@ import {
   Trash2,
   ChevronDown,
   X,
+  GraduationCap,
+  Calendar,
+  CalendarClock,
+  Award,
+  Star,
+  Camera,
+  UserPlus,
+  ToggleRight,
+  Store,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -74,6 +83,10 @@ const NAV_GROUPS: NavGroup[] = [
     items: [{ title: 'Overview', href: '/', icon: LayoutDashboard }],
   },
   {
+    title: 'Centre Profile',
+    items: [{ title: 'Centre Profile', href: '/centre-profile', icon: Store, permission: 'settings.read' }],
+  },
+  {
     title: 'Pages',
     items: [
       { title: 'All Pages', href: '/pages', icon: FileText, permission: 'pages.read' },
@@ -85,18 +98,27 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Collections',
     items: [
-      { title: 'Services', href: '/services', icon: Briefcase, permission: 'services.read' },
-      { title: 'Industries', href: '/industries', icon: Building2, permission: 'industries.read' },
-      { title: 'Portfolio / Case Studies', href: '/projects', icon: FolderKanban, permission: 'projects.read' },
+      // Academics
+      { title: 'Subjects', href: '/subjects', icon: BookOpen, permission: 'services.read' },
+      { title: 'Courses', href: '/courses', icon: GraduationCap, permission: 'services.read' },
+      { title: 'Batches', href: '/batches', icon: CalendarClock, permission: 'services.read' },
+      // People
+      { title: 'Trainers & Team', href: '/team', icon: Users, permission: 'team.read' },
+      // Proof
+      { title: 'Placement Stats', href: '/placements', icon: Award, permission: 'services.read' },
+      { title: 'Student Stories', href: '/student-stories', icon: UserPlus, permission: 'services.read' },
+      { title: 'Hiring Partners', href: '/hiring-partners', icon: Handshake, permission: 'services.read' },
+      { title: 'Reviews', href: '/reviews', icon: Star, permission: 'testimonials.read' },
+      // Engage
+      { title: 'Events & Workshops', href: '/events', icon: Calendar, permission: 'services.read' },
+      { title: 'Gallery', href: '/gallery', icon: Camera, permission: 'media.read' },
       { title: 'Blog Posts', href: '/posts', icon: Newspaper, permission: 'posts.read' },
       { title: 'Blog Categories', href: '/categories', icon: BookOpen, permission: 'categories.read' },
       { title: 'Blog Tags', href: '/tags', icon: Tag, permission: 'tags.read' },
-      { title: 'Team', href: '/team', icon: Users, permission: 'team.read' },
-      { title: 'Testimonials', href: '/testimonials', icon: MessageSquareQuote, permission: 'testimonials.read' },
-      { title: 'Clients', href: '/clients', icon: Handshake, permission: 'clients.read' },
       { title: 'FAQs', href: '/faqs', icon: HelpCircle, permission: 'faqs.read' },
-      { title: 'Technologies', href: '/technologies', icon: Cpu, permission: 'technologies.read' },
-      { title: 'Pricing Plans', href: '/pricing', icon: Receipt, permission: 'pricing.read' },
+      // Business & Other
+      { title: 'Digital Services', href: '/services', icon: Briefcase, permission: 'services.read' },
+      { title: 'Business Testimonials', href: '/testimonials', icon: MessageSquareQuote, permission: 'testimonials.read' },
       { title: 'Locations', href: '/locations', icon: MapPin, permission: 'locations.read' },
       { title: 'Awards', href: '/awards', icon: Trophy, permission: 'awards.read' },
       { title: 'Media Library', href: '/media', icon: ImageIcon, permission: 'media.read' },
@@ -125,6 +147,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Leads',
     items: [
+      { title: 'Counselling Leads', href: '/leads', icon: Inbox, permission: 'submissions.read' },
       { title: 'Forms', href: '/forms', icon: FileSpreadsheet, permission: 'forms.read' },
       { title: 'Submissions', href: '/submissions', icon: Inbox, permission: 'submissions.read' },
     ],
@@ -140,6 +163,7 @@ const NAV_GROUPS: NavGroup[] = [
     title: 'Settings',
     items: [
       { title: 'General', href: '/settings', icon: Settings, permission: 'settings.read' },
+      { title: 'Modules', href: '/settings/modules', icon: ToggleRight, permission: 'settings.read' },
       { title: 'Contact & Social', href: '/settings#contact', icon: Phone, permission: 'settings.read' },
       { title: 'Integrations', href: '/settings#integrations', icon: Boxes, permission: 'settings.read' },
       { title: 'Scripts', href: '/settings#scripts', icon: Code2, permission: 'scripts.read' },
@@ -241,11 +265,11 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             if (visibleItems.length === 0) return null;
             const isCollapsed = collapsedGroups[group.title];
 
-            // If it's a single item top-level group like Overview
-            if (group.title === 'Overview') {
+            // If it's a single item top-level group like Overview or Centre Profile
+            if (group.title === 'Overview' || group.title === 'Centre Profile') {
               const item = visibleItems[0];
               if (!item) return null;
-              const isActive = pathname === '/';
+              const isActive = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
               const Icon = item.icon;
               return (
                 <div key={group.title}>

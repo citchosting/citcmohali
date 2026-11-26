@@ -68,7 +68,10 @@ export class PagesService {
     });
 
     if (!page) throw new NotFoundException('Page not found');
-    return page;
+    return {
+      ...page,
+      siteUrl: loadConfig().SITE_URL,
+    };
   }
 
   // 3. Create a new page

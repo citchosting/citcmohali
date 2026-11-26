@@ -3,6 +3,8 @@ const isStandalone =
   process.env.NEXT_OUTPUT_STANDALONE === 'true' ||
   (process.env.NODE_ENV === 'production' && process.platform !== 'win32');
 
+const adminOrigin = process.env.APP_URL_ADMIN || process.env.ADMIN_URL || 'http://localhost:3001';
+
 const nextConfig = {
   output: isStandalone ? 'standalone' : undefined,
 
@@ -15,7 +17,15 @@ const nextConfig = {
   async headers() {
     return [
       {
-        source: '/:path*',
+        source: '/__builder',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Content-Security-Policy', value: `frame-ancestors 'self' ${adminOrigin}` },
+        ],
+      },
+      {
+        source: '/((?!__builder).*)',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

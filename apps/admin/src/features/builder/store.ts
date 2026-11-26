@@ -21,6 +21,7 @@ export interface BuilderPageData {
   draft: SectionInstance[];
   sections: SectionInstance[];
   version?: number;
+  siteUrl?: string;
   publishedAt?: string;
   scheduledAt?: string;
   revisions?: Array<{ id: string; createdAt: string; note?: string }>;

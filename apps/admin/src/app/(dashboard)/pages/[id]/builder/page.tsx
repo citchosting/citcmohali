@@ -44,13 +44,24 @@ const DEVICE_WIDTHS: Record<BuilderDevice, string> = {
   wide: '100%',
 };
 
-const WEB_BASE_URL = process.env.NEXT_PUBLIC_WEB_URL || 'http://localhost:3000';
+function resolveWebBaseUrl(apiSiteUrl?: string): string {
+  if (apiSiteUrl) return apiSiteUrl.replace(/\/+$/, '');
+  if (process.env.NEXT_PUBLIC_WEB_URL) return process.env.NEXT_PUBLIC_WEB_URL.replace(/\/+$/, '');
+  if (typeof window !== 'undefined') {
+    const { protocol, hostname, port } = window.location;
+    if (port === '3001') return `${protocol}//${hostname}:3000`;
+    if (hostname.startsWith('admin.')) return `${protocol}//${hostname.slice(6)}`;
+    return window.location.origin;
+  }
+  return '';
+}
 
 export default function PageBuilderV3Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const state = useBuilderStore();
   const [loading, setLoading] = useState(true);
   const [leftTab, setLeftTab] = useState<'sections' | 'add'>('sections');
+  const [mobilePane, setMobilePane] = useState<'sections' | 'preview' | 'inspector'>('preview');
   const [inspectorTab, setInspectorTab] = useState<'content' | 'design' | 'advanced'>('content');
   const [sectionSearch, setSectionSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -218,6 +229,8 @@ export default function PageBuilderV3Page({ params }: { params: Promise<{ id: st
     );
   }, [sectionSearch]);
 
+  const webBaseUrl = useMemo(() => resolveWebBaseUrl(state.page?.siteUrl), [state.page?.siteUrl]);
+
   if (loading) {
     return (
       <div className="h-[80vh] flex items-center justify-center text-slate-500">
@@ -227,7 +240,7 @@ export default function PageBuilderV3Page({ params }: { params: Promise<{ id: st
   }
 
   return (
-    <div className="fixed inset-0 z-40 bg-slate-100 flex flex-col">
+    <div className="fixed inset-0 z-[60] bg-slate-100 flex flex-col">
       {/* Top Bar */}
       <header className="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
@@ -357,10 +370,30 @@ export default function PageBuilderV3Page({ params }: { params: Promise<{ id: st
         <div className="bg-red-50 border-b border-red-200 px-4 py-2 text-xs text-red-700">{error}</div>
       )}
 
+      {/* Mobile Pane Switcher (< lg) */}
+      <div className="flex lg:hidden border-b border-slate-200 bg-white">
+        {(['sections', 'preview', 'inspector'] as const).map((pane) => (
+          <button
+            key={pane}
+            type="button"
+            onClick={() => setMobilePane(pane)}
+            className={`flex-1 py-2 text-xs font-semibold capitalize ${
+              mobilePane === pane ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50/40' : 'text-slate-500'
+            }`}
+          >
+            {pane}
+          </button>
+        ))}
+      </div>
+
       {/* Main 3-Pane Layout */}
       <div className="flex-1 flex overflow-hidden">
         {/* Left Panel */}
-        <aside className="w-72 bg-white border-r border-slate-200 flex flex-col shrink-0">
+        <aside
+          className={`w-full lg:w-72 bg-white border-r border-slate-200 flex-col shrink-0 ${
+            mobilePane === 'sections' ? 'flex' : 'hidden lg:flex'
+          }`}
+        >
           <div className="flex border-b border-slate-200">
             <button
               onClick={() => setLeftTab('sections')}
@@ -469,22 +502,32 @@ export default function PageBuilderV3Page({ params }: { params: Promise<{ id: st
         </aside>
 
         {/* Center Preview Canvas */}
-        <main className="flex-1 overflow-auto p-4 flex justify-center bg-slate-200/70">
+        <main
+          className={`flex-1 overflow-auto p-2 sm:p-4 justify-center bg-slate-200/70 ${
+            mobilePane === 'preview' ? 'flex' : 'hidden lg:flex'
+          }`}
+        >
           <div
-            style={{ width: DEVICE_WIDTHS[state.device] }}
+            style={{ width: DEVICE_WIDTHS[state.device], maxWidth: '100%' }}
             className="bg-white shadow-xl rounded-lg overflow-hidden transition-all duration-200 h-full min-h-[600px]"
           >
-            <iframe
-              ref={iframeRef}
-              src={`${WEB_BASE_URL}/__builder?pageId=${id}`}
-              className="w-full h-full border-0"
-              title="Page Builder Live Preview"
-            />
+            {webBaseUrl && (
+              <iframe
+                ref={iframeRef}
+                src={`${webBaseUrl}/__builder?pageId=${id}`}
+                className="w-full h-full border-0"
+                title="Page Builder Live Preview"
+              />
+            )}
           </div>
         </main>
 
         {/* Right Inspector */}
-        <aside className="w-80 bg-white border-l border-slate-200 flex flex-col shrink-0">
+        <aside
+          className={`w-full lg:w-80 bg-white border-l border-slate-200 flex-col shrink-0 ${
+            mobilePane === 'inspector' ? 'flex' : 'hidden lg:flex'
+          }`}
+        >
           {selectedSection && selectedDef ? (
             <>
               <div className="flex border-b border-slate-200">

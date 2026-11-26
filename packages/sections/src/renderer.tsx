@@ -37,6 +37,16 @@ import {
   CustomHtmlSection,
   SpacerSection,
 } from './components/utility-sections.js';
+import {
+  CentreAtAGlanceSection,
+  CoursesBySubjectSection,
+  BookStripSection,
+  ResultsSection,
+  ReviewsSection,
+  UpcomingBatchesSection,
+  ForBusinessSection,
+  VisitCentreSection,
+} from './components/centre-sections.js';
 
 // Section contents are polymorphically typed across 29 section types and validated via Zod
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -108,6 +118,22 @@ export function SectionRenderer({ section }: SectionRendererProps) {
       return <CustomHtmlSection section={section} />;
     case 'spacer':
       return <SpacerSection section={section} />;
+    case 'centre-at-a-glance':
+      return <CentreAtAGlanceSection section={section} />;
+    case 'courses-by-subject':
+      return <CoursesBySubjectSection section={section} />;
+    case 'book-strip':
+      return <BookStripSection section={section} />;
+    case 'results':
+      return <ResultsSection section={section} />;
+    case 'reviews':
+      return <ReviewsSection section={section} />;
+    case 'upcoming-batches':
+      return <UpcomingBatchesSection section={section} />;
+    case 'for-business':
+      return <ForBusinessSection section={section} />;
+    case 'visit-centre':
+      return <VisitCentreSection section={section} />;
     default:
       return null;
   }

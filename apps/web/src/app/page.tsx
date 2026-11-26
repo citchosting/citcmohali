@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { getSiteContext } from '@/lib/site-context';
+import { fetchPublic } from '@/lib/public-collections';
 import { PageSectionsRenderer } from '@citc/sections';
 import type { SectionInstance } from '@citc/shared';
 
@@ -45,8 +46,42 @@ export default async function HomePage({
     // Fail soft and render fallback
   }
 
-  // If page has configured modular sections, render them dynamically
+  // If page has configured modular sections, hydrate centre sections & render dynamically
   if (pageData && pageData.sections && pageData.sections.length > 0) {
+    const [ctx, subjects, courses, batches, events, placements, reviews] = await Promise.all([
+      getSiteContext(),
+      fetchPublic<unknown[]>('/public/collections/courses?grouped=true', []),
+      fetchPublic<unknown[]>('/public/collections/courses', []),
+      fetchPublic<unknown[]>('/public/collections/batches', []),
+      fetchPublic<unknown[]>('/public/collections/events', []),
+      fetchPublic<{ stats: unknown[]; stories: unknown[]; partners: unknown[] }>('/public/collections/placements', {
+        stats: [],
+        stories: [],
+        partners: [],
+      }),
+      fetchPublic<unknown[]>('/public/collections/reviews', []),
+    ]);
+
+    const hydratedSections = pageData.sections.map((sec) => {
+      const content = { ...(sec.content as Record<string, unknown>), centreContext: ctx.centre };
+      if (sec.type === 'hero' && sec.variant === 'with-counselling-form') {
+        return { ...sec, content, resolvedData: { courses } };
+      }
+      if (sec.type === 'courses-by-subject') {
+        return { ...sec, content, resolvedData: { subjects, courses } };
+      }
+      if (sec.type === 'results') {
+        return { ...sec, content, resolvedData: placements };
+      }
+      if (sec.type === 'reviews') {
+        return { ...sec, content, resolvedData: reviews };
+      }
+      if (sec.type === 'upcoming-batches') {
+        return { ...sec, content, resolvedData: { batches, events } };
+      }
+      return { ...sec, content };
+    });
+
     return (
       <main className="min-h-screen">
         {pageData.isPreview && (
@@ -54,7 +89,7 @@ export default async function HomePage({
             ⚠️ Live Draft Preview Mode — Displaying Unpublished Working Draft
           </div>
         )}
-        <PageSectionsRenderer sections={pageData.sections} />
+        <PageSectionsRenderer sections={hydratedSections} />
       </main>
     );
   }

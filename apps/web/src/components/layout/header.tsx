@@ -11,6 +11,7 @@ import {
   Search,
   ArrowRight,
 } from 'lucide-react';
+import { openCounselling } from './counselling-modal';
 
 interface MenuItem {
   id: string;
@@ -208,6 +209,14 @@ export function Header({
                             {item.badge}
                           </span>
                         )}
+                      </button>
+                    ) : item.url === 'action:open-counselling' ? (
+                      <button
+                        type="button"
+                        onClick={() => openCounselling({ source: 'header' })}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-lg bg-[var(--color-primary)] text-white hover:opacity-95 transition-opacity"
+                      >
+                        <span>{item.label}</span>
                       </button>
                     ) : (
                       <Link

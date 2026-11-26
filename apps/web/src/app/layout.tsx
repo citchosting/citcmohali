@@ -8,6 +8,8 @@ import { Header } from '@/components/layout/header';
 import { Footer } from '@/components/layout/footer';
 import { FloatingElements } from '@/components/layout/floating-elements';
 import { LeadPopup } from '@/components/layout/lead-popup';
+import { CounsellingModal } from '@/components/layout/counselling-modal';
+import { StickyMobileBar } from '@/components/layout/sticky-mobile-bar';
 import { MaintenanceView } from '@/components/layout/maintenance';
 import { Analytics } from '@/components/layout/analytics';
 import { buildOrganizationSchema, buildWebSiteSchema } from '@citc/shared';
@@ -146,7 +148,7 @@ export default async function RootLayout({
         data-buttons={buttonShape}
         data-cards={cardStyle}
         data-animations={animationMode}
-        className="min-h-screen flex flex-col bg-[var(--color-background)] text-[var(--color-foreground)] transition-colors"
+        className="min-h-screen flex flex-col bg-[var(--color-background)] text-[var(--color-foreground)] transition-colors pb-12 lg:pb-0"
       >
         {/* Skip to Content link for accessibility (WCAG AA) */}
         <a
@@ -185,6 +187,7 @@ export default async function RootLayout({
           contact={settings.contact}
           social={settings.social}
           menus={menus}
+          centre={context.centre}
         />
 
         {/* Floating Utilities (WhatsApp button, Back to Top, Cookie Consent) */}
@@ -192,6 +195,17 @@ export default async function RootLayout({
 
         {/* Lead Capture Popup Modal */}
         <LeadPopup />
+
+        {/* Global Counselling Modal & Sticky Mobile Bar */}
+        <CounsellingModal
+          phone={context.centre?.profile.phones?.[0] || settings.contact?.phones?.[0]}
+          whatsapp={context.centre?.profile.whatsappNumber || settings.contact?.whatsapp}
+          leadResponsePromise={context.centre?.profile.leadResponsePromise}
+        />
+        <StickyMobileBar
+          phone={context.centre?.profile.phones?.[0] || settings.contact?.phones?.[0]}
+          whatsapp={context.centre?.profile.whatsappNumber || settings.contact?.whatsapp}
+        />
 
         {/* Analytics & Tracking Scripts (loaded after cookie consent) */}
         <Analytics integrations={settings.integrations} />

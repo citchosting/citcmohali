@@ -2,6 +2,7 @@
 import React from 'react';
 import type { SectionInstance } from '@citc/shared';
 import { SectionWrapper } from './section-wrapper.js';
+import { CounsellingForm, type CounsellingCourseOption } from './counselling-form.js';
 
 interface HeroContent {
   eyebrow?: string;
@@ -112,9 +113,16 @@ export function HeroSection({ section }: { section: SectionInstance<HeroContent>
           )}
         </div>
 
-        {/* Media Column if not centered */}
+        {/* Media or Counselling Form Column if not centered */}
         {!isCentered && (
           <div className="lg:w-1/2 w-full relative">
+            {variant === 'with-counselling-form' ? (
+              <CounsellingForm
+                variant="inline"
+                source="hero"
+                courses={((section.resolvedData as { courses?: CounsellingCourseOption[] } | undefined)?.courses) || []}
+              />
+            ) : (
             <div className="relative rounded-[var(--radius-card)] overflow-hidden shadow-[var(--shadow-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] aspect-4/3 flex items-center justify-center">
               {content.imageUrl ? (
                 <img
@@ -132,6 +140,7 @@ export function HeroSection({ section }: { section: SectionInstance<HeroContent>
                 </div>
               )}
             </div>
+            )}
           </div>
         )}
       </div>

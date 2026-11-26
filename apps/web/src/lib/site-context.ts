@@ -1,6 +1,7 @@
 // apps/web/src/lib/site-context.ts
 import type { ThemeTokens } from '@citc/theme';
 import { PRESET_SAPPHIRE_CORPORATE } from '@citc/theme';
+import type { CentreContext } from '@citc/shared';
 
 export interface SiteMenuItem {
   id: string;
@@ -100,6 +101,8 @@ export interface SiteContextData {
     [key: string]: SiteMenuItem[] | undefined;
   };
   locations: unknown[];
+  centre?: CentreContext;
+  modules?: Record<string, boolean>;
 }
 
 export async function getSiteContext(): Promise<SiteContextData> {

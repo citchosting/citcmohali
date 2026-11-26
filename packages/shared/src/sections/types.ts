@@ -29,7 +29,15 @@ export type SectionType =
   | 'rich-text'
   | 'image-text'
   | 'custom-html'
-  | 'spacer';
+  | 'spacer'
+  | 'centre-at-a-glance'
+  | 'courses-by-subject'
+  | 'book-strip'
+  | 'results'
+  | 'reviews'
+  | 'upcoming-batches'
+  | 'for-business'
+  | 'visit-centre';
 
 export type FieldWidgetType =
   | 'text'

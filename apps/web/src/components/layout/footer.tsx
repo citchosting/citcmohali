@@ -10,6 +10,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { SocialIcon } from './social-icons';
+import type { CentreContext } from '@citc/shared';
 
 interface MenuItem {
   id: string;
@@ -40,6 +41,7 @@ interface FooterProps {
     'footer-4'?: MenuItem[];
     legal?: MenuItem[];
   };
+  centre?: CentreContext;
 }
 
 export function Footer({
@@ -49,6 +51,7 @@ export function Footer({
   contact,
   social = [],
   menus = {},
+  centre,
 }: FooterProps) {
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
@@ -259,6 +262,39 @@ export function Footer({
           </div>
         </div>
       </div>
+
+      {/* Centre Run-by & Nearby Centres Strip */}
+      {(centre?.profile.runBy?.name || (centre?.profile.nearbyCentres?.length ?? 0) > 0) && (
+        <div className="border-t border-slate-800/80 py-6 px-4">
+          <div className="container-custom grid grid-cols-1 md:grid-cols-2 gap-6 text-xs text-slate-400">
+            {centre?.profile.runBy?.name && (
+              <div>
+                <div className="text-white font-semibold mb-1">
+                  Run by {centre.profile.runBy.name}
+                  {centre.profile.runBy.designation ? ` — ${centre.profile.runBy.designation}` : ''}
+                </div>
+                {centre.profile.runBy.bio && <p className="text-slate-400">{centre.profile.runBy.bio}</p>}
+              </div>
+            )}
+            {centre?.profile.nearbyCentres && centre.profile.nearbyCentres.length > 0 && (
+              <div>
+                <div className="text-white font-semibold mb-1">Nearby CITC Centres</div>
+                <div className="flex flex-wrap gap-3">
+                  {centre.profile.nearbyCentres.map((nc, i) => (
+                    <a
+                      key={i}
+                      href={nc.url}
+                      className="text-blue-400 hover:underline"
+                    >
+                      CITC {nc.name} ({nc.city}){nc.distance ? ` · ${nc.distance}` : ''}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Bottom Legal Bar */}
       <div className="border-t border-slate-800/80 py-6 px-4">

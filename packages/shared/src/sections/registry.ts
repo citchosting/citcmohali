@@ -24,6 +24,7 @@ export const SECTION_DEFINITIONS: Record<SectionType, SectionDefinition> = {
       { id: 'video-bg', label: 'Full Width Video Background' },
       { id: 'animated-text', label: 'Animated / Typing Headline' },
       { id: 'with-form', label: 'Lead Capture Form in Hero' },
+      { id: 'with-counselling-form', label: 'Hero with Counselling Form' },
     ],
     defaultVariant: 'split-left',
     defaultSettings: { ...DEFAULT_SECTION_SETTINGS, paddingTop: 'lg', paddingBottom: 'lg' },
@@ -1152,6 +1153,181 @@ export const SECTION_DEFINITIONS: Record<SectionType, SectionDefinition> = {
           { label: 'Extra Large (120px)', value: '120px' },
         ],
       },
+    ],
+  },
+
+  'centre-at-a-glance': {
+    type: 'centre-at-a-glance',
+    title: 'Centre at a Glance',
+    description: 'Live centre key facts: next batch date, fees from, trainers, Google rating, courses, placements.',
+    category: 'content',
+    variants: [
+      { id: 'tiles', label: 'Fact Tiles Grid' },
+      { id: 'list-with-photo', label: 'List + Centre Photo' },
+    ],
+    defaultVariant: 'tiles',
+    defaultSettings: { ...DEFAULT_SECTION_SETTINGS },
+    defaultContent: {
+      heading: 'CITC {{centre.name}} at a Glance',
+      subtitle: 'Live facts from our training centre.',
+    },
+    fields: [
+      { name: 'heading', label: 'Heading', widget: 'text' },
+      { name: 'subtitle', label: 'Subtitle', widget: 'text' },
+      { name: 'photoUrl', label: 'Centre Photo (for list-with-photo)', widget: 'media' },
+    ],
+  },
+
+  'courses-by-subject': {
+    type: 'courses-by-subject',
+    title: 'Courses by Subject',
+    description: 'Interactive subject tabs with course cards, fees, duration, and Book Counselling buttons.',
+    category: 'collections',
+    variants: [
+      { id: 'tabs-grid', label: 'Subject Tabs + Grid' },
+      { id: 'carousel', label: 'Course Cards Carousel' },
+    ],
+    defaultVariant: 'tabs-grid',
+    defaultSettings: { ...DEFAULT_SECTION_SETTINGS },
+    defaultContent: {
+      title: 'Job-Ready IT Courses in {{centre.city}}',
+      subtitle: 'Practical classroom and live online training with placement support.',
+    },
+    fields: [
+      { name: 'title', label: 'Heading', widget: 'text' },
+      { name: 'subtitle', label: 'Subtitle', widget: 'text' },
+    ],
+  },
+
+  'book-strip': {
+    type: 'book-strip',
+    title: 'Book Counselling Strip',
+    description: 'Compact mid-page CTA strip that opens the Book Free Counselling modal.',
+    category: 'cta',
+    variants: [{ id: 'default', label: 'Accent Strip' }],
+    defaultVariant: 'default',
+    defaultSettings: { ...DEFAULT_SECTION_SETTINGS, paddingTop: 'sm', paddingBottom: 'sm' },
+    defaultContent: {
+      text: 'Not sure which course fits your career goal?',
+      subText: 'Talk to a senior counsellor at CITC {{centre.name}} — free 15-minute career guidance.',
+      buttonLabel: 'Book Free Counselling',
+    },
+    fields: [
+      { name: 'text', label: 'Headline', widget: 'text' },
+      { name: 'subText', label: 'Sub-text', widget: 'text' },
+      { name: 'buttonLabel', label: 'Button Label', widget: 'text' },
+    ],
+  },
+
+  results: {
+    type: 'results',
+    title: 'Placement Results & Stories',
+    description: 'Dated placement stats, placed student stories, and hiring partner logos.',
+    category: 'social-proof',
+    variants: [
+      { id: 'stats-and-stories', label: 'Stats + Stories + Logos' },
+      { id: 'stories-carousel', label: 'Stories Highlight' },
+    ],
+    defaultVariant: 'stats-and-stories',
+    defaultSettings: { ...DEFAULT_SECTION_SETTINGS },
+    defaultContent: {
+      title: 'Student Placements & Outcomes',
+      subtitle: 'Verified placement figures and student journeys.',
+    },
+    fields: [
+      { name: 'title', label: 'Heading', widget: 'text' },
+      { name: 'subtitle', label: 'Subtitle', widget: 'text' },
+    ],
+  },
+
+  reviews: {
+    type: 'reviews',
+    title: 'Google & Student Reviews',
+    description: 'Overall Google rating + featured student reviews (auto-hides if fewer than 3 reviews).',
+    category: 'social-proof',
+    variants: [
+      { id: 'grid', label: 'Review Cards Grid' },
+      { id: 'carousel', label: 'Review Cards Row' },
+    ],
+    defaultVariant: 'grid',
+    defaultSettings: { ...DEFAULT_SECTION_SETTINGS },
+    defaultContent: {
+      title: 'What Our Students Say',
+      subtitle: 'Real feedback from students at CITC {{centre.name}}.',
+    },
+    fields: [
+      { name: 'title', label: 'Heading', widget: 'text' },
+      { name: 'subtitle', label: 'Subtitle', widget: 'text' },
+    ],
+  },
+
+  'upcoming-batches': {
+    type: 'upcoming-batches',
+    title: 'Upcoming Batches & Free Workshop',
+    description: 'Next batch dates with seat availability bars + upcoming free workshop card.',
+    category: 'collections',
+    variants: [{ id: 'split', label: 'Batches + Free Workshop' }],
+    defaultVariant: 'split',
+    defaultSettings: { ...DEFAULT_SECTION_SETTINGS },
+    defaultContent: {
+      title: 'Upcoming Batches at CITC {{centre.name}}',
+      subtitle: 'Small batch sizes for individual attention. Reserve your seat early.',
+    },
+    fields: [
+      { name: 'title', label: 'Heading', widget: 'text' },
+      { name: 'subtitle', label: 'Subtitle', widget: 'text' },
+    ],
+  },
+
+  'for-business': {
+    type: 'for-business',
+    title: 'For Business & Employers',
+    description: '3 cards: Corporate Training, Hire Our Students, and Digital Services.',
+    category: 'content',
+    variants: [{ id: 'three-cards', label: '3 Cards' }],
+    defaultVariant: 'three-cards',
+    defaultSettings: { ...DEFAULT_SECTION_SETTINGS },
+    defaultContent: {
+      title: 'For Businesses & Hiring Teams',
+      subtitle: 'Partner with CITC {{centre.name}} for upskilling, talent hiring, or software delivery.',
+      cards: [
+        { title: 'Corporate Training', description: 'Custom upskilling bootcamps for engineering teams.', href: '/corporate-training', cta: 'Explore Training' },
+        { title: 'Hire Our Students', description: 'Zero-fee campus placement drives for trained freshers.', href: '/hire-our-students', cta: 'Request Profiles' },
+        { title: 'Digital Services', description: 'Full-stack web, cloud, and AI software engineering.', href: '/digital-services', cta: 'View Services' },
+      ],
+    },
+    fields: [
+      { name: 'title', label: 'Heading', widget: 'text' },
+      { name: 'subtitle', label: 'Subtitle', widget: 'text' },
+      {
+        name: 'cards',
+        label: 'Cards',
+        widget: 'repeater',
+        fields: [
+          { name: 'title', label: 'Title', widget: 'text' },
+          { name: 'description', label: 'Description', widget: 'text' },
+          { name: 'href', label: 'Link URL', widget: 'text' },
+          { name: 'cta', label: 'CTA Label', widget: 'text' },
+        ],
+      },
+    ],
+  },
+
+  'visit-centre': {
+    type: 'visit-centre',
+    title: 'Visit the Centre',
+    description: 'Address, opening hours, lazy-loaded map behind click, and Get Directions button.',
+    category: 'utility',
+    variants: [{ id: 'default', label: 'Map + Address & Hours' }],
+    defaultVariant: 'default',
+    defaultSettings: { ...DEFAULT_SECTION_SETTINGS },
+    defaultContent: {
+      title: 'Visit CITC {{centre.name}}',
+      subtitle: 'Walk in for a free demo class and lab tour.',
+    },
+    fields: [
+      { name: 'title', label: 'Heading', widget: 'text' },
+      { name: 'subtitle', label: 'Subtitle', widget: 'text' },
     ],
   },
 };

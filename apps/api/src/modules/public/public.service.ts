@@ -113,6 +113,7 @@ export class PublicService {
       settings.contact = (s.contact as Record<string, unknown>) || {};
       settings.social = (s.social as Record<string, unknown>) || {};
       settings.header = (s.header as Record<string, unknown>) || {};
+      settings.topbar = (settings.header.topbar as Record<string, unknown>) || {};
       settings.footer = (s.footer as Record<string, unknown>) || {};
       settings.floating = (s.floating as Record<string, unknown>) || {};
       settings.cookie = (s.cookie as Record<string, unknown>) || {};

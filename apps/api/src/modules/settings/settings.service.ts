@@ -36,6 +36,10 @@ export class SettingsService {
     });
 
     if (!setting) return {};
+    if (group === 'topbar') {
+      const header = (setting.header as Record<string, unknown>) || {};
+      return (header.topbar as Record<string, unknown>) || {};
+    }
     const val = (setting as Record<string, unknown>)[group];
     return (val as Record<string, unknown>) || {};
   }
@@ -68,6 +72,7 @@ export class SettingsService {
     for (const g of groups) {
       result[g] = ((setting as Record<string, unknown>)[g] as Record<string, unknown>) || {};
     }
+    result.topbar = ((result.header?.topbar as Record<string, unknown>) || {});
     return result;
   }
 
@@ -76,8 +81,37 @@ export class SettingsService {
     group: string,
     data: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
+    const validColumns = new Set<string>([
+      'general',
+      'contact',
+      'social',
+      'header',
+      'footer',
+      'floating',
+      'integrations',
+      'scripts',
+      'seo',
+      'mail',
+      'media',
+      'cookie',
+      'centre',
+      'modules',
+    ]);
+
+    if (group === 'topbar') {
+      const existingHeader = await this.getGroup(siteId, 'header');
+      const existingTopbar = (existingHeader.topbar as Record<string, unknown>) || {};
+      const mergedTopbar = { ...existingTopbar, ...data };
+      await this.updateGroup(siteId, 'header', { ...existingHeader, topbar: mergedTopbar });
+      return mergedTopbar;
+    }
+
+    if (!validColumns.has(group)) {
+      throw new BadRequestException(`Unknown settings group "${group}"`);
+    }
+
     const existing = await this.getGroup(siteId, group);
-    const merged = { ...existing, ...data };
+    const merged = Array.isArray(data) ? data : { ...existing, ...data };
 
     const updatePayload: Record<string, Prisma.InputJsonValue> = {
       [group]: merged as unknown as Prisma.InputJsonValue,

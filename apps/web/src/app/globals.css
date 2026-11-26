@@ -1,5 +1,8 @@
 /* apps/web/src/app/globals.css */
 @import 'tailwindcss';
+@source "../../../../packages/sections/src";
+@source "../../../../packages/renderer/src";
+@source "../../../../packages/ui/src";
 
 @variant dark (&:where(.dark, [data-theme="dark"], [data-theme="dark"] *));
 

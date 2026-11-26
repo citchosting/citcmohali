@@ -74,8 +74,8 @@ export function SectionWrapper({ settings, children }: SectionWrapperProps) {
     s.width === 'full'
       ? 'w-full'
       : s.width === 'wide'
-      ? 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8'
-      : 'container mx-auto px-4 sm:px-6 lg:px-8';
+      ? 'max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10'
+      : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8';
 
   // 4. Background styling
   const bg = s.background;

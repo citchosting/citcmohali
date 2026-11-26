@@ -303,3 +303,22 @@
   - [x] Replaced invalid nested arbitrary Tailwind classes `text-[var(--color-text,...)]` with clean `text-[var(--color-text)]` and default heading/body colors in `globals.css`.
   - [x] Fixed admin session persistence across browser refreshes by returning and persisting rotating refresh token.
   - [x] Quality gates verified: `pnpm typecheck` (10/10 packages passed), `pnpm test` (12/12 suites passed), `pnpm lint` (0 errors), `pnpm build` (clean standalone outputs).
+
+---
+
+## Centre + Editor v3 (Doc 16)
+
+- [x] Step 2.A — Data Layer & Backend:
+  - [x] Prisma migration `20261126183028_centre_collections_v1` for Subject, Course, Batch, CentreEvent, PlacementStat, StudentStory, HiringPartner, Review, GalleryAlbum, CounsellingLead, SiteSetting (`centre`, `modules`), Page (`version`), TeamMember (`kind`, etc.), Faq (`scope`, `courseId`).
+  - [x] `CentreProfileSchema` & `resolveVariables()` in `packages/shared/src/centre.ts`.
+  - [x] `CentreContextService` with Redis cache (`centre-context:<siteId>`, TTL 5m) and invalidation on writes.
+  - [x] `GET/PUT /admin/settings/centre`, `GET/PUT /admin/settings/modules`, `GET /public/centre`, `SHOW_SAMPLE_CONTENT` env var.
+  - [x] Full admin CRUD + public endpoints for all new centre collections + CounsellingLead 24h duplicate check.
+- [ ] Step 2.B — Admin Screens (Centre Profile, Collections, Team tabs, FAQ scope, Counselling Leads, Modules)
+- [ ] Step 2.C — Rich-Text Editor v3 (`packages/editor`, `/dev/editor-playground`)
+- [ ] Step 2.D — Page Builder v3 (Zustand + zundo, field registry, `__builder`, autosave + IndexedDB, 409 conflict)
+- [ ] Step 2.E — Public Site (Topbar, Courses mega menu, Sticky Mobile Bar, CounsellingForm/Modal, 16 Homepage Sections, Inner Pages)
+- [ ] Step 2.F — Seed (Centre Profile, Courses, Batches, Events, Placements, Reviews, Gallery, Centre Homepage template)
+- [ ] Step 2.G — SEO/GEO (JSON-LD schemas, no AggregateRating, local title templates, llms.txt)
+- [ ] Step 2.H — Docs & DECISIONS.md
+- [ ] Step 3 — Verification (Vitest, Playwright, Axe, Lighthouse ≥ 90, `pnpm prod:local`)

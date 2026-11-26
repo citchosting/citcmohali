@@ -2,6 +2,8 @@
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { prisma } from '@citc/db';
 import { PRESET_SAPPHIRE_CORPORATE } from '@citc/theme';
+import type { CentreContext } from '@citc/shared';
+import { CentreContextService } from '../settings/centre-context.service.js';
 
 export interface SiteContextResponse {
   site: {
@@ -21,6 +23,8 @@ export interface SiteContextResponse {
   settings: Record<string, Record<string, unknown>>;
   menus: Record<string, unknown[]>;
   locations: unknown[];
+  centre: CentreContext;
+  modules: Record<string, boolean>;
   redirect?: {
     destination: string;
     permanent: boolean;
@@ -30,6 +34,8 @@ export interface SiteContextResponse {
 @Injectable()
 export class PublicService {
   private readonly logger = new Logger(PublicService.name);
+
+  constructor(private readonly centreContextService: CentreContextService) {}
 
   private async resolveSiteIdByHost(host: string): Promise<string | undefined> {
     const normalizedHost = host.toLowerCase().split(':')[0]?.trim() || 'localhost';
@@ -119,6 +125,11 @@ export class PublicService {
       menus[m.key] = (m.items as unknown[]) || [];
     }
 
+    const [centre, modules] = await Promise.all([
+      this.centreContextService.getCentreContext(site.id),
+      this.centreContextService.getModules(site.id),
+    ]);
+
     return {
       site: {
         id: site.id,
@@ -132,7 +143,21 @@ export class PublicService {
       settings,
       menus,
       locations: site.locations,
+      centre,
+      modules,
     };
+  }
+
+  async getPublicCentre() {
+    const site =
+      (await prisma.site.findFirst({ where: { key: 'main' }, select: { id: true } })) ||
+      (await prisma.site.findFirst({ select: { id: true } }));
+    if (!site) throw new NotFoundException('Site record not found');
+    const [centre, modules] = await Promise.all([
+      this.centreContextService.getCentreContext(site.id),
+      this.centreContextService.getModules(site.id),
+    ]);
+    return { centre, modules };
   }
 
   async getRedirect(target: { siteId?: string; host?: string }, path: string) {

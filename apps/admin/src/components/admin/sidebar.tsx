@@ -291,8 +291,8 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                         item.href === '/'
                           ? pathname === '/'
                           : item.href.includes('#')
-                          ? pathname === item.href.split('#')[0]
-                          : pathname.startsWith(item.href);
+                            ? pathname === item.href.split('#')[0]
+                            : pathname.startsWith(item.href);
                       const Icon = item.icon;
 
                       return (

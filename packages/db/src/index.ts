@@ -1,7 +1,19 @@
 // packages/db/src/index.ts
 // Re-exports the Prisma client for use across the monorepo.
 
-export { PrismaClient, Prisma, ContentStatus, MediaKind, MediaStatus } from '@prisma/client';
+export {
+  PrismaClient,
+  Prisma,
+  ContentStatus,
+  MediaKind,
+  MediaStatus,
+  TeamKind,
+  FaqScope,
+  BatchStatus,
+  EventType,
+  ReviewSource,
+  LeadStatus,
+} from '@prisma/client';
 export type {
   Site,
   Domain,
@@ -41,6 +53,16 @@ export type {
   Redirect,
   NotFoundLog,
   AuditLog,
+  Subject,
+  Course,
+  Batch,
+  CentreEvent,
+  PlacementStat,
+  StudentStory,
+  HiringPartner,
+  Review,
+  GalleryAlbum,
+  CounsellingLead,
 } from '@prisma/client';
 
 import { PrismaClient } from '@prisma/client';

@@ -1,7 +1,9 @@
 // apps/api/src/modules/settings/settings.service.ts
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { prisma, type Prisma } from '@citc/db';
+import { CentreProfileSchema, DEFAULT_MODULES, type ModulesConfig } from '@citc/shared';
 import { RevalidateService } from '../revalidate/revalidate.service.js';
+import { CentreContextService } from './centre-context.service.js';
 
 export type SettingsGroup =
   | 'general'
@@ -15,13 +17,18 @@ export type SettingsGroup =
   | 'seo'
   | 'mail'
   | 'media'
-  | 'cookie';
+  | 'cookie'
+  | 'centre'
+  | 'modules';
 
 @Injectable()
 export class SettingsService {
   private readonly logger = new Logger(SettingsService.name);
 
-  constructor(private readonly revalidate: RevalidateService) {}
+  constructor(
+    private readonly revalidate: RevalidateService,
+    private readonly centreContext: CentreContextService,
+  ) {}
 
   async getGroup(siteId: string, group: string): Promise<Record<string, unknown>> {
     const setting = await prisma.siteSetting.findUnique({
@@ -53,6 +60,8 @@ export class SettingsService {
       'mail',
       'media',
       'cookie',
+      'centre',
+      'modules',
     ];
 
     const result: Record<string, Record<string, unknown>> = {};
@@ -96,8 +105,84 @@ export class SettingsService {
     });
 
     this.logger.log(`Updated setting group "${group}" for site ${siteId}`);
+    if (group === 'centre' || group === 'modules') {
+      await this.centreContext.invalidate(siteId);
+    }
     await this.revalidate.revalidateTags([`site:${siteId}`, `settings:${siteId}:${group}`]);
 
     return ((updated as Record<string, unknown>)[group] as Record<string, unknown>) || {};
+  }
+
+  async getCentre(siteId: string) {
+    const setting = await prisma.siteSetting.findUnique({
+      where: { siteId },
+      select: { centre: true },
+    });
+    return (setting?.centre as Record<string, unknown>) || { name: 'CITC Centre' };
+  }
+
+  async updateCentre(siteId: string, body: unknown) {
+    const parsed = CentreProfileSchema.safeParse(body);
+    if (!parsed.success) {
+      throw new BadRequestException({
+        message: 'Invalid centre profile payload',
+        issues: parsed.error.issues,
+      });
+    }
+    const updated = await prisma.siteSetting.upsert({
+      where: { siteId },
+      update: { centre: parsed.data as unknown as Prisma.InputJsonValue },
+      create: {
+        siteId,
+        general: {},
+        contact: {},
+        social: {},
+        header: {},
+        footer: {},
+        floating: {},
+        integrations: {},
+        scripts: {},
+        seo: {},
+        mail: {},
+        media: {},
+        cookie: {},
+        centre: parsed.data as unknown as Prisma.InputJsonValue,
+      },
+    });
+    await this.centreContext.invalidate(siteId);
+    await this.revalidate.revalidateTags([`site:${siteId}`, `settings:${siteId}:centre`]);
+    return updated.centre;
+  }
+
+  async getModules(siteId: string) {
+    return this.centreContext.getModules(siteId);
+  }
+
+  async updateModules(siteId: string, body: ModulesConfig) {
+    const current = await this.centreContext.getModules(siteId);
+    const merged = { ...DEFAULT_MODULES, ...current, ...body };
+    await prisma.siteSetting.upsert({
+      where: { siteId },
+      update: { modules: merged as unknown as Prisma.InputJsonValue },
+      create: {
+        siteId,
+        general: {},
+        contact: {},
+        social: {},
+        header: {},
+        footer: {},
+        floating: {},
+        integrations: {},
+        scripts: {},
+        seo: {},
+        mail: {},
+        media: {},
+        cookie: {},
+        modules: merged as unknown as Prisma.InputJsonValue,
+      },
+    });
+    await this.centreContext.invalidate(siteId);
+    await this.revalidate.revalidateTags([`site:${siteId}`, `settings:${siteId}:modules`]);
+    return merged;
   }
 }

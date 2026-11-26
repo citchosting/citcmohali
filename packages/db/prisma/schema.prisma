@@ -37,6 +37,47 @@ enum MediaStatus {
   FAILED
 }
 
+enum TeamKind {
+  TRAINER
+  CENTRE_HEAD
+  STAFF
+}
+
+enum FaqScope {
+  CENTRE
+  GENERAL
+}
+
+enum BatchStatus {
+  OPEN
+  FILLING_FAST
+  FULL
+  CLOSED
+}
+
+enum EventType {
+  WORKSHOP
+  SEMINAR
+  HACKATHON
+  EVENT
+}
+
+enum ReviewSource {
+  GOOGLE
+  JUSTDIAL
+  OTHER
+}
+
+enum LeadStatus {
+  NEW
+  CALLED
+  COUNSELLING_BOOKED
+  VISITED
+  ENROLLED
+  NOT_INTERESTED
+  NOT_REACHABLE
+}
+
 // ============================================================
 // MULTI-TENANT CORE
 // ============================================================
@@ -53,30 +94,41 @@ model Site {
   updatedAt     DateTime @updatedAt
 
   // Relations
-  domains       Domain[]
-  settings      SiteSetting?
-  themes        Theme[]
-  pages         Page[]
-  pageTemplates PageTemplate[]
-  savedSections SavedSection[]
-  services      Service[]
-  industries    Industry[]
-  projects      Project[]
-  posts         Post[]
-  categories    Category[]
-  tags          Tag[]
-  teamMembers   TeamMember[]
-  testimonials  Testimonial[]
-  clients       Client[]
-  faqs          Faq[]
-  technologies  Technology[]
-  pricingPlans  PricingPlan[]
-  locations     Location[]
-  jobs          Job[]
-  awards        Award[]
-  menus         Menu[]
-  media         Media[]
-  mediaFolders  MediaFolder[]
+  domains         Domain[]
+  settings        SiteSetting?
+  themes          Theme[]
+  pages           Page[]
+  pageTemplates   PageTemplate[]
+  savedSections   SavedSection[]
+  services        Service[]
+  industries      Industry[]
+  projects        Project[]
+  posts           Post[]
+  categories      Category[]
+  tags            Tag[]
+  teamMembers     TeamMember[]
+  testimonials    Testimonial[]
+  clients         Client[]
+  faqs            Faq[]
+  technologies    Technology[]
+  pricingPlans    PricingPlan[]
+  locations       Location[]
+  jobs            Job[]
+  awards          Award[]
+  menus           Menu[]
+  media           Media[]
+  mediaFolders    MediaFolder[]
+  // Centre-specific collections
+  subjects        Subject[]
+  courses         Course[]
+  batches         Batch[]
+  events          CentreEvent[]
+  placementStats  PlacementStat[]
+  studentStories  StudentStory[]
+  hiringPartners  HiringPartner[]
+  reviews         Review[]
+  galleryAlbums   GalleryAlbum[]
+  counsellingLeads CounsellingLead[]
   forms         Form[]
   submissions   FormSubmission[]
   jobApplications JobApplication[]
@@ -114,6 +166,8 @@ model SiteSetting {
   mail         Json // smtp override (encrypted secret), fromName, fromEmail
   media        Json // qualityMode, maxDimension, keepOriginal
   cookie       Json
+  centre       Json? // CentreProfile JSON (see CentreProfileSchema in packages/shared)
+  modules      Json? // {subjects:true, courses:true, ...} module on/off switches
   updatedAt    DateTime @updatedAt
 
   site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
@@ -224,6 +278,7 @@ model Page {
   scheduledAt DateTime?
   seo         Json?
   sortOrder   Int           @default(0)
+  version     Int           @default(0) // optimistic concurrency for builder conflict detection
   deletedAt   DateTime?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
@@ -437,27 +492,34 @@ model Tag {
 }
 
 model TeamMember {
-  id           String        @id @default(cuid())
-  siteId       String
-  locale       String        @default("en")
-  name         String
-  slug         String
-  designation  String
-  bio          Json?
-  photoId      String?
-  socials      Json          @default("[]") // [{platform, url}]
-  department   String?
-  showOnAbout  Boolean       @default(true)
-  status       ContentStatus @default(PUBLISHED)
-  publishedAt  DateTime?
-  scheduledAt  DateTime?
-  seo          Json?
-  sortOrder    Int           @default(0)
-  deletedAt    DateTime?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  createdById  String?
-  updatedById  String?
+  id                  String        @id @default(cuid())
+  siteId              String
+  locale              String        @default("en")
+  name                String
+  slug                String
+  designation         String
+  kind                TeamKind      @default(STAFF)
+  experienceYears     Int?
+  specialisations     String[]      @default([])
+  courseIds           String[]      @default([])
+  companiesWorkedAt   String[]      @default([])
+  linkedinUrl         String?
+  bio                 Json?
+  photoId             String?
+  socials             Json          @default("[]") // [{platform, url}]
+  department          String?
+  showOnAbout         Boolean       @default(true)
+  isSample            Boolean       @default(false)
+  status              ContentStatus @default(PUBLISHED)
+  publishedAt         DateTime?
+  scheduledAt         DateTime?
+  seo                 Json?
+  sortOrder           Int           @default(0)
+  deletedAt           DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  createdById         String?
+  updatedById         String?
 
   site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
 
@@ -504,16 +566,19 @@ model Client {
 }
 
 model Faq {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   siteId      String
-  locale      String   @default("en")
+  locale      String    @default("en")
   question    String
   answer      Json // TipTap JSON
   group       String?
-  sortOrder   Int      @default(0)
+  scope       FaqScope  @default(GENERAL)
+  courseId    String?   // link to Course for course-specific FAQs
+  isSample    Boolean   @default(false)
+  sortOrder   Int       @default(0)
   deletedAt   DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
 
@@ -844,3 +909,282 @@ model AuditLog {
   @@index([entityType, entityId])
 }
 
+
+// ============================================================
+// CENTRE-SPECIFIC COLLECTIONS (Doc 16 A4)
+// ============================================================
+
+model Subject {
+  id          String        @id @default(cuid())
+  siteId      String
+  locale      String        @default("en")
+  title       String
+  slug        String
+  icon        String?
+  imageId     String?
+  description Json?         // TipTap JSON
+  color       String?       // colour token e.g. "primary", "accent"
+  isSample    Boolean       @default(false)
+  status      ContentStatus @default(PUBLISHED)
+  publishedAt DateTime?
+  sortOrder   Int           @default(0)
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  createdById String?
+  updatedById String?
+
+  site    Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  courses Course[]
+
+  @@unique([siteId, slug, locale])
+  @@index([siteId, status])
+}
+
+model Course {
+  id            String        @id @default(cuid())
+  siteId        String
+  locale        String        @default("en")
+  title         String
+  slug          String
+  subjectId     String?
+  isPopular     Boolean       @default(false)
+  coverId       String?
+  shortAnswer   String        // 1–2 sentence "what you learn & get"
+  duration      String        // e.g. "3 months"
+  durationHours Int?
+  mode          String        @default("classroom") // classroom | online | hybrid
+  feeFrom       Int           // in INR
+  feeNote       String?       // "EMI available"
+  level         String?       // beginner | intermediate | advanced
+  syllabus      Json          @default("[]") // [{module, topics[]}]
+  outcomes      Json          @default("[]") // string[]
+  tools         Json?         // tools/technologies taught
+  aiIncluded    Boolean       @default(true)
+  certificate   String?
+  trainerIds    String[]      @default([])
+  faqIds        String[]      @default([])
+  body          Json?         // TipTap JSON
+  isSample      Boolean       @default(false)
+  status        ContentStatus @default(DRAFT)
+  publishedAt   DateTime?
+  scheduledAt   DateTime?
+  seo           Json?
+  sortOrder     Int           @default(0)
+  deletedAt     DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  createdById   String?
+  updatedById   String?
+
+  site    Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  subject Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  batches Batch[]
+
+  @@unique([siteId, slug, locale])
+  @@index([siteId, status, publishedAt])
+  @@index([siteId, subjectId])
+}
+
+model Batch {
+  id          String      @id @default(cuid())
+  siteId      String
+  courseId    String
+  startDate   DateTime
+  endDate     DateTime?
+  timing      String      // "Mon–Fri 7–9 PM"
+  mode        String      @default("classroom")
+  seatsTotal  Int
+  seatsLeft   Int
+  status      BatchStatus @default(OPEN)
+  isWeekend   Boolean     @default(false)
+  isSample    Boolean     @default(false)
+  deletedAt   DateTime?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  site   Site   @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([siteId, courseId])
+  @@index([siteId, startDate])
+}
+
+model CentreEvent {
+  id          String        @id @default(cuid())
+  siteId      String
+  locale      String        @default("en")
+  title       String
+  slug        String
+  type        EventType     @default(EVENT)
+  isFree      Boolean       @default(true)
+  startAt     DateTime
+  endAt       DateTime?
+  venue       String?
+  mode        String        @default("in-person")
+  seatsTotal  Int?
+  seatsLeft   Int?
+  coverId     String?
+  body        Json?         // TipTap JSON
+  courseId    String?       // optional associated course
+  isSample    Boolean       @default(false)
+  status      ContentStatus @default(DRAFT)
+  publishedAt DateTime?
+  scheduledAt DateTime?
+  seo         Json?
+  sortOrder   Int           @default(0)
+  deletedAt   DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  createdById String?
+  updatedById String?
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, slug, locale])
+  @@index([siteId, status, startAt])
+}
+
+model PlacementStat {
+  id          String    @id @default(cuid())
+  siteId      String
+  label       String    // "Students Placed"
+  value       String    // "312"
+  suffix      String?   // "+"
+  asOfDate    DateTime  // required: figures are always dated
+  note        String?   // "students placed since 2023"
+  sourceNote  String?
+  isSample    Boolean   @default(false)
+  sortOrder   Int       @default(0)
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId])
+}
+
+model StudentStory {
+  id           String        @id @default(cuid())
+  siteId       String
+  locale       String        @default("en")
+  slug         String
+  name         String
+  photoId      String?
+  courseId     String?
+  batchLabel   String?
+  companyName  String?
+  companyLogoId String?
+  role         String?
+  packageText  String?       // only with consent
+  quote        String
+  story        Json?         // TipTap JSON
+  videoUrl     String?
+  placedOn     DateTime?
+  consentGiven Boolean       @default(false) // must be true to publish
+  isSample     Boolean       @default(false)
+  status       ContentStatus @default(DRAFT)
+  publishedAt  DateTime?
+  scheduledAt  DateTime?
+  seo          Json?
+  sortOrder    Int           @default(0)
+  deletedAt    DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  createdById  String?
+  updatedById  String?
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, slug, locale])
+  @@index([siteId, status])
+}
+
+model HiringPartner {
+  id        String    @id @default(cuid())
+  siteId    String
+  name      String
+  logoId    String?
+  url       String?
+  isSample  Boolean   @default(false)
+  sortOrder Int       @default(0)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId])
+}
+
+model Review {
+  id          String       @id @default(cuid())
+  siteId      String
+  source      ReviewSource @default(GOOGLE)
+  authorName  String
+  authorPhotoId String?
+  rating      Int          // 1–5
+  text        String
+  reviewDate  DateTime
+  reviewUrl   String?
+  featured    Boolean      @default(false)
+  isSample    Boolean      @default(false)
+  sortOrder   Int          @default(0)
+  deletedAt   DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId, source])
+  @@index([siteId, featured])
+}
+
+model GalleryAlbum {
+  id        String    @id @default(cuid())
+  siteId    String
+  locale    String    @default("en")
+  title     String
+  slug      String
+  coverId   String?
+  items     Json      @default("[]") // [{mediaId, caption}]
+  takenOn   DateTime?
+  isSample  Boolean   @default(false)
+  status    ContentStatus @default(PUBLISHED)
+  sortOrder Int       @default(0)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@unique([siteId, slug, locale])
+  @@index([siteId])
+}
+
+model CounsellingLead {
+  id              String     @id @default(cuid())
+  siteId          String
+  name            String
+  mobile          String
+  courseInterest  String?    // course id or "not-sure"
+  source          String     // hero | header | course-card:slug | strip | batch:id | workshop:slug | final-cta | sticky-bar | popup | contact-page
+  status          LeadStatus @default(NEW)
+  assignedTo      String?    // user id
+  notes           Json?      // [{text, createdAt, userId}]
+  followUpDate    DateTime?
+  pageUrl         String?
+  utm             Json?
+  deviceType      String?
+  consentGiven    Boolean    @default(false)
+  touchLog        Json       @default("[]") // [{touchedAt, source, courseInterest}]
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId, status])
+  @@index([siteId, mobile])
+  @@index([siteId, createdAt])
+}

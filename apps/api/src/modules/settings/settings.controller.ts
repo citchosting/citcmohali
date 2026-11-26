@@ -3,11 +3,13 @@ import {
   Controller,
   Get,
   Patch,
+  Put,
   Param,
   Body,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import type { ModulesConfig } from '@citc/shared';
 import { AuthGuard } from '../../common/guards/auth.guard.js';
 import { SiteScopeGuard } from '../../common/guards/site-scope.guard.js';
 import { RbacGuard } from '../../common/guards/rbac.guard.js';
@@ -26,6 +28,30 @@ export class SettingsController {
   @Permissions('settings.read')
   async getAllGroups(@CurrentSite() site: SiteContext) {
     return this.settingsService.getAllGroups(site.id);
+  }
+
+  @Get('centre')
+  @Permissions('settings.read')
+  async getCentre(@CurrentSite() site: SiteContext) {
+    return this.settingsService.getCentre(site.id);
+  }
+
+  @Put('centre')
+  @Permissions('settings.write')
+  async updateCentre(@CurrentSite() site: SiteContext, @Body() body: unknown) {
+    return this.settingsService.updateCentre(site.id, body);
+  }
+
+  @Get('modules')
+  @Permissions('settings.read')
+  async getModules(@CurrentSite() site: SiteContext) {
+    return this.settingsService.getModules(site.id);
+  }
+
+  @Put('modules')
+  @Permissions('settings.write')
+  async updateModules(@CurrentSite() site: SiteContext, @Body() body: ModulesConfig) {
+    return this.settingsService.updateModules(site.id, body);
   }
 
   @Get(':group')

@@ -93,6 +93,10 @@ const envSchema = z.object({
     .string()
     .transform((v) => v === 'true')
     .default('false'),
+  SHOW_SAMPLE_CONTENT: z
+    .string()
+    .transform((v) => v === 'true')
+    .default('true'),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;

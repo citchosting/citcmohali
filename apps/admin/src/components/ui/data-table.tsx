@@ -74,8 +74,8 @@ export function DataTable<T extends { id: string }>({
 
   const filteredData = searchable && !onSearch
     ? data.filter((row) =>
-        JSON.stringify(row).toLowerCase().includes(searchQuery.toLowerCase()),
-      )
+      JSON.stringify(row).toLowerCase().includes(searchQuery.toLowerCase()),
+    )
     : data;
 
   return (

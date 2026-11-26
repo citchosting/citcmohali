@@ -6,5 +6,6 @@ export * from './media.js';
 export * from './sections/index.js';
 export * from './forms.js';
 export * from './seo.js';
+export * from './centre.js';
 
 export const SHARED_VERSION = '0.1.0';

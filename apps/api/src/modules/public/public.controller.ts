@@ -27,6 +27,12 @@ export class PublicController {
   }
 
   @Public()
+  @Get('centre')
+  async getCentre() {
+    return this.publicService.getPublicCentre();
+  }
+
+  @Public()
   @Get('redirect')
   async getRedirect(
     @Query('siteId') siteId?: string,

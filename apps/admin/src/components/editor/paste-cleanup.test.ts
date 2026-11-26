@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { cleanPastedHtml } from './paste-cleanup.js';
+import { cleanPastedHtml } from '@citc/editor';
 
 describe('Paste Cleanup Suite', () => {
   it('strips inline fonts, arbitrary font-sizes, and style attributes from Google Docs paste', () => {

@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@citc/config": "workspace:*",
+    "@citc/editor": "workspace:*",
     "@citc/renderer": "workspace:*",
     "@citc/sections": "workspace:*",
     "@citc/shared": "workspace:*",

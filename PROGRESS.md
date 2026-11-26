@@ -315,7 +315,7 @@
   - [x] `GET/PUT /admin/settings/centre`, `GET/PUT /admin/settings/modules`, `GET /public/centre`, `SHOW_SAMPLE_CONTENT` env var.
   - [x] Full admin CRUD + public endpoints for all new centre collections + CounsellingLead 24h duplicate check.
 - [x] Step 2.B — Admin Screens (Centre Profile, Collections, Team tabs, FAQ scope, Counselling Leads, Modules)
-- [ ] Step 2.C — Rich-Text Editor v3 (`packages/editor`, `/dev/editor-playground`)
+- [x] Step 2.C — Rich-Text Editor v3 (`packages/editor`, `/dev/editor-playground`)
 - [ ] Step 2.D — Page Builder v3 (Zustand + zundo, field registry, `__builder`, autosave + IndexedDB, 409 conflict)
 - [ ] Step 2.E — Public Site (Topbar, Courses mega menu, Sticky Mobile Bar, CounsellingForm/Modal, 16 Homepage Sections, Inner Pages)
 - [ ] Step 2.F — Seed (Centre Profile, Courses, Batches, Events, Placements, Reviews, Gallery, Centre Homepage template)

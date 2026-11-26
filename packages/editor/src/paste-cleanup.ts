@@ -1,4 +1,4 @@
-// apps/admin/src/components/editor/paste-cleanup.ts
+// packages/editor/src/paste-cleanup.ts
 
 /**
  * Cleans pasted HTML content from Google Docs, MS Word, or external web pages.
@@ -23,14 +23,14 @@ export function cleanPastedHtml(html: string): string {
   // 3. Strip all inline style attributes (font-family, font-size, color, margin, etc.)
   cleaned = cleaned.replace(/\s*style=(["'])[\s\S]*?\1/gi, '');
 
-  // 4. Strip all class attributes (except our clean allowed tags)
+  // 4. Strip all class attributes
   cleaned = cleaned.replace(/\s*class=(["'])[\s\S]*?\1/gi, '');
 
   // 5. Unwrap non-semantic <span> and <div> tags while keeping inner text/children
   cleaned = cleaned.replace(/<\/?span[^>]*>/gi, '');
   cleaned = cleaned.replace(/<div[^>]*>/gi, '<p>').replace(/<\/div>/gi, '</p>');
 
-  // 6. Collapse multiple consecutive empty paragraphs (<p></p> or <p><br></p>)
+  // 6. Collapse multiple consecutive empty paragraphs
   cleaned = cleaned.replace(/(<p>\s*(?:<br\s*\/?>|&nbsp;|\s*)*<\/p>\s*){2,}/gi, '<p></p>');
 
   // 7. Strip font tags
@@ -38,4 +38,3 @@ export function cleanPastedHtml(html: string): string {
 
   return cleaned.trim();
 }
-

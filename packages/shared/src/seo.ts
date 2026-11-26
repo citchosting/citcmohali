@@ -493,3 +493,38 @@ export function buildJobPostingSchema(data: {
   };
 }
 
+export function buildEducationalOrganizationSchema(data: {
+  name: string;
+  description?: string;
+  url: string;
+  phone?: string;
+  email?: string;
+  address?: {
+    street?: string;
+    area?: string;
+    city?: string;
+    state?: string;
+    pin?: string;
+  };
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': ['EducationalOrganization', 'LocalBusiness'],
+    name: data.name,
+    description: data.description,
+    url: data.url,
+    telephone: data.phone,
+    email: data.email,
+    address: data.address
+      ? {
+          '@type': 'PostalAddress',
+          streetAddress: [data.address.street, data.address.area].filter(Boolean).join(', '),
+          addressLocality: data.address.city,
+          addressRegion: data.address.state,
+          postalCode: data.address.pin,
+          addressCountry: 'IN',
+        }
+      : undefined,
+  };
+}
+

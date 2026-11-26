@@ -12,7 +12,7 @@ import { CounsellingModal } from '@/components/layout/counselling-modal';
 import { StickyMobileBar } from '@/components/layout/sticky-mobile-bar';
 import { MaintenanceView } from '@/components/layout/maintenance';
 import { Analytics } from '@/components/layout/analytics';
-import { buildOrganizationSchema, buildWebSiteSchema } from '@citc/shared';
+import { buildOrganizationSchema, buildWebSiteSchema, buildEducationalOrganizationSchema } from '@citc/shared';
 import './globals.css';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -63,15 +63,24 @@ export default async function RootLayout({
 
   // 4. Construct JSON-LD Structured Data
   const siteUrl = 'https://citc.in';
-  const orgSchema = buildOrganizationSchema({
-    name: settings.general?.name || site.name || 'CITC',
-    legalName: 'CITC – The Hub of IT Pvt. Ltd.',
-    url: siteUrl,
-    logoUrl: settings.general?.logoLightUrl,
-    phone: settings.contact?.phones?.[0],
-    email: settings.contact?.emails?.[0],
-    sameAs: (settings.social || []).map((s: any) => s.url).filter(Boolean),
-  });
+  const orgSchema = context.centre?.profile
+    ? buildEducationalOrganizationSchema({
+        name: context.centre.profile.fullName || `CITC ${context.centre.profile.name}`,
+        description: context.centre.profile.shortDescription,
+        url: siteUrl,
+        phone: context.centre.profile.phones?.[0] || settings.contact?.phones?.[0],
+        email: context.centre.profile.email || settings.contact?.emails?.[0],
+        address: context.centre.profile.address,
+      })
+    : buildOrganizationSchema({
+        name: settings.general?.name || site.name || 'CITC',
+        legalName: 'CITC – The Hub of IT Pvt. Ltd.',
+        url: siteUrl,
+        logoUrl: settings.general?.logoLightUrl,
+        phone: settings.contact?.phones?.[0],
+        email: settings.contact?.emails?.[0],
+        sameAs: (settings.social || []).map((s: any) => s.url).filter(Boolean),
+      });
 
   const websiteSchema = buildWebSiteSchema({
     name: settings.general?.name || site.name || 'CITC',

@@ -6,6 +6,7 @@
 import { PrismaClient, ContentStatus } from '@prisma/client';
 import argon2 from 'argon2';
 import { loadConfig } from '@citc/config';
+import { seedCentreData } from './seed-centre.js';
 
 const config = loadConfig();
 const prisma = new PrismaClient({
@@ -2363,6 +2364,8 @@ async function main() {
       });
     }
   }
+
+  await seedCentreData(prisma, siteMain.id);
 
   console.log('✅ Comprehensive database seed completed successfully!');
 }

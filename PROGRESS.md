@@ -318,7 +318,7 @@
 - [x] Step 2.C — Rich-Text Editor v3 (`packages/editor`, `/dev/editor-playground`)
 - [x] Step 2.D — Page Builder v3 (Zustand + zundo, field registry, `__builder`, autosave + IndexedDB, 409 conflict)
 - [x] Step 2.E — Public Site (Topbar, Courses mega menu, Sticky Mobile Bar, CounsellingForm/Modal, 16 Homepage Sections, Inner Pages)
-- [ ] Step 2.F — Seed (Centre Profile, Courses, Batches, Events, Placements, Reviews, Gallery, Centre Homepage template)
+- [x] Step 2.F — Seed (Centre Profile, Courses, Batches, Events, Placements, Reviews, Gallery, Centre Homepage template)
 - [ ] Step 2.G — SEO/GEO (JSON-LD schemas, no AggregateRating, local title templates, llms.txt)
 - [ ] Step 2.H — Docs & DECISIONS.md
 - [ ] Step 3 — Verification (Vitest, Playwright, Axe, Lighthouse ≥ 90, `pnpm prod:local`)

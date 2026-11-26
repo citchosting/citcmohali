@@ -514,7 +514,7 @@ export default function PageBuilderV3Page({ params }: { params: Promise<{ id: st
             {webBaseUrl && (
               <iframe
                 ref={iframeRef}
-                src={`${webBaseUrl}/__builder?pageId=${id}`}
+                src={`${webBaseUrl}/builder-preview?pageId=${id}`}
                 className="w-full h-full border-0"
                 title="Page Builder Live Preview"
               />

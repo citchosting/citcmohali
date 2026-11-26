@@ -1,22 +1,18 @@
 'use client';
 // apps/admin/src/app/(dashboard)/pages/[id]/builder/page.tsx
 
-import React, { useState, useEffect, use } from 'react';
+import React, { use, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useAuth } from '@/contexts/auth-context';
 import { apiRequest, ApiError } from '@/lib/api';
-import { MediaField } from '@/components/media/MediaField';
 import {
   SECTION_DEFINITIONS,
-  DEFAULT_SECTION_SETTINGS,
-  type SectionType,
   type SectionInstance,
+  type SectionType,
 } from '@citc/shared';
 import {
   ArrowLeft,
   Save,
   Send,
-  Clock,
   Eye,
   EyeOff,
   Copy,
@@ -26,1266 +22,590 @@ import {
   Plus,
   Undo2,
   Redo2,
-  History,
   Laptop,
   Tablet,
   Smartphone,
   Monitor,
-  RefreshCw,
-  ExternalLink,
+  Maximize2,
   Check,
   AlertTriangle,
-  Layers,
+  Loader2,
   Search,
-  X,
-  Calendar,
 } from 'lucide-react';
+import { builderStore, useBuilderStore, type BuilderDevice, type BuilderPageData } from '@/features/builder/store';
+import { FieldRenderer } from '@/features/builder/fields/FieldRenderer';
+import { loadDraftBackup, saveDraftBackup, clearDraftBackup } from '@/features/builder/idb-backup';
 
-interface PageData {
-  id: string;
-  title: string;
-  slug: string;
-  isHomepage: boolean;
-  status: 'DRAFT' | 'PUBLISHED' | 'SCHEDULED' | 'ARCHIVED';
-  template: string;
-  draft: SectionInstance[];
-  sections: SectionInstance[];
-  publishedAt?: string;
-  scheduledAt?: string;
-  revisions?: Array<{ id: string; createdAt: string; note?: string }>;
-}
+const DEVICE_WIDTHS: Record<BuilderDevice, string> = {
+  mobile: '375px',
+  tablet: '768px',
+  laptop: '1280px',
+  desktop: '1440px',
+  wide: '100%',
+};
 
-export default function PageBuilderPage({ params }: { params: Promise<{ id: string }> }) {
+const WEB_BASE_URL = process.env.NEXT_PUBLIC_WEB_URL || 'http://localhost:3000';
+
+export default function PageBuilderV3Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { activeSite } = useAuth();
-  const siteId = activeSite?.siteId;
-
-  // Page state
-  const [page, setPage] = useState<PageData | null>(null);
+  const state = useBuilderStore();
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [publishing, setPublishing] = useState(false);
-  const [isDirty, setIsDirty] = useState(false);
+  const [leftTab, setLeftTab] = useState<'sections' | 'add'>('sections');
+  const [inspectorTab, setInspectorTab] = useState<'content' | 'design' | 'advanced'>('content');
+  const [sectionSearch, setSectionSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [restoreBanner, setRestoreBanner] = useState<SectionInstance[] | null>(null);
+  const [publishing, setPublishing] = useState(false);
 
-  // Undo / Redo history stack (up to 50 steps)
-  const [history, setHistory] = useState<SectionInstance[][]>([]);
-  const [historyIndex, setHistoryIndex] = useState(-1);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const iframeReadyRef = useRef(false);
 
-  // Selected section
-  const [selectedSectionId, setSelectedSectionId] = useState<string | null>(null);
-  const [activeInspectorTab, setActiveInspectorTab] = useState<'content' | 'design' | 'advanced'>('content');
-
-  // Preview controls
-  const [previewDevice, setPreviewDevice] = useState<'mobile' | 'tablet' | 'desktop' | 'wide'>('desktop');
-  const [previewToken, setPreviewToken] = useState<string>('');
-
-  // Modals & Drawers
-  const [isAddSectionOpen, setIsAddSectionOpen] = useState(false);
-  const [isRevisionsOpen, setIsRevisionsOpen] = useState(false);
-  const [isScheduleOpen, setIsScheduleOpen] = useState(false);
-  const [scheduleDateTime, setScheduleDateTime] = useState('');
-  const [sectionFilterCategory, setSectionFilterCategory] = useState<string>('all');
-  const [sectionSearchQuery, setSectionSearchQuery] = useState('');
-
-  // 1. Fetch Page and Preview Token
-  const fetchPage = async () => {
-    if (!siteId) return;
+  // 1. Load page & check IndexedDB backup
+  const loadPage = async () => {
     setLoading(true);
     try {
-      const data = await apiRequest<PageData>(`/admin/pages/${id}`, { siteId });
-      setPage(data);
-
-      const initialSections = (data.draft?.length ? data.draft : data.sections) || [];
-      setHistory([initialSections]);
-      setHistoryIndex(0);
-
-      if (initialSections.length > 0 && initialSections[0]) {
-        setSelectedSectionId(initialSections[0].id);
+      const data = await apiRequest<BuilderPageData>(`/admin/pages/${id}`);
+      builderStore.init(data);
+      const backup = await loadDraftBackup(id);
+      if (backup && backup.version >= (data.version ?? 0) && backup.sections.length > 0) {
+        const currentJson = JSON.stringify((data.draft?.length ? data.draft : data.sections) || []);
+        if (JSON.stringify(backup.sections) !== currentJson) {
+          setRestoreBanner(backup.sections);
+        }
       }
-
-      // Fetch signed preview token for live iframe
-      const tokenRes = await apiRequest<{ token: string }>(`/admin/pages/${id}/preview-token`, { siteId });
-      setPreviewToken(tokenRes.token);
-    } catch (err: unknown) {
-      const msg = err instanceof ApiError ? err.message : 'Failed to load page';
-      setError(msg);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Failed to load page');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchPage();
-  }, [siteId, id]);
+    loadPage();
+  }, [id]);
 
-  const currentSections = history[historyIndex] || [];
-  const selectedSection = currentSections.find((s) => s.id === selectedSectionId);
-
-  // History state updater
-  const updateSectionsWithHistory = (newSections: SectionInstance[]) => {
-    const updatedHistory = history.slice(0, historyIndex + 1);
-    if (updatedHistory.length >= 50) updatedHistory.shift();
-    setHistory([...updatedHistory, newSections]);
-    setHistoryIndex(updatedHistory.length);
-    setIsDirty(true);
-  };
-
-  // Undo / Redo
-  const handleUndo = () => {
-    if (historyIndex > 0) {
-      setHistoryIndex(historyIndex - 1);
-      setIsDirty(true);
-    }
-  };
-
-  const handleRedo = () => {
-    if (historyIndex < history.length - 1) {
-      setHistoryIndex(historyIndex + 1);
-      setIsDirty(true);
-    }
-  };
-
-  // Keyboard shortcut listener (Cmd/Ctrl+S for save draft, Cmd/Ctrl+Z for undo/redo)
+  // 2. Sync sections to preview iframe via postMessage
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
-        e.preventDefault();
-        handleSaveDraft(false);
+    if (!iframeReadyRef.current || !iframeRef.current?.contentWindow) return;
+    iframeRef.current.contentWindow.postMessage(
+      { type: 'builder:patch', sections: state.sections },
+      '*',
+    );
+    iframeRef.current.contentWindow.postMessage(
+      { type: 'builder:select', selectedId: state.selectedId },
+      '*',
+    );
+  }, [state.sections, state.selectedId]);
+
+  // 3. Listen to preview iframe messages
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      const d = e.data as { type?: string; sectionId?: string };
+      if (!d || typeof d !== 'object') return;
+      if (d.type === 'builder:ready') {
+        iframeReadyRef.current = true;
+        iframeRef.current?.contentWindow?.postMessage(
+          { type: 'builder:load', sections: builderStore.getState().sections },
+          '*',
+        );
       }
-      if ((e.metaKey || e.ctrlKey) && e.key === 'z') {
-        if (e.shiftKey) {
-          e.preventDefault();
-          handleRedo();
-        } else {
-          e.preventDefault();
-          handleUndo();
-        }
+      if (d.type === 'preview:click' && d.sectionId) {
+        builderStore.selectSection(d.sectionId);
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentSections, siteId, page, historyIndex, history]);
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
 
-  // Real-time postMessage to preview iframe
-  useEffect(() => {
-    const iframe = document.getElementById('page-builder-preview-iframe') as HTMLIFrameElement;
-    if (iframe && iframe.contentWindow) {
-      iframe.contentWindow.postMessage(
-        {
-          type: 'CITC_PREVIEW_UPDATE',
-          pageId: id,
-          sections: currentSections,
-        },
-        '*',
-      );
-    }
-  }, [currentSections, id]);
-
-  // Save Draft (called manually and by autosave)
-  const handleSaveDraft = async (silent = false) => {
-    if (!siteId || !page) return;
-    if (!silent) setSaving(true);
-    setError(null);
+  // 4. IndexedDB backup + debounced autosave (1.5s)
+  const saveDraft = async () => {
+    const cur = builderStore.getState();
+    if (!cur.page || cur.saveState === 'saving' || cur.saveState === 'conflict') return;
+    builderStore.markSaving();
     try {
-      await apiRequest(`/admin/pages/${page.id}`, {
+      const res = await apiRequest<{ version?: number }>(`/admin/pages/${id}`, {
         method: 'PUT',
-        siteId,
-        body: {
-          draft: currentSections,
-        },
+        body: JSON.stringify({
+          title: cur.page.title,
+          draft: cur.sections,
+          version: cur.version,
+        }),
       });
-      setIsDirty(false);
-      if (!silent) {
-        setSuccess('Draft saved successfully.');
-        setTimeout(() => setSuccess(null), 3000);
+      builderStore.markSaved(res?.version);
+      await clearDraftBackup(id);
+      setError(null);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) {
+        builderStore.markConflict();
+      } else {
+        builderStore.markOffline();
+        setError(err instanceof ApiError ? err.message : 'Autosave failed');
       }
-      reloadPreview();
-    } catch (err: unknown) {
-      if (!silent) {
-        const msg = err instanceof ApiError ? err.message : 'Failed to save draft';
-        setError(msg);
-      }
-    } finally {
-      if (!silent) setSaving(false);
     }
   };
 
-  // Autosave every 10 seconds
   useEffect(() => {
-    const timer = setInterval(() => {
-      handleSaveDraft(true);
-    }, 10000);
-    return () => clearInterval(timer);
-  }, [currentSections, siteId, page]);
+    if (!state.dirty) return;
+    saveDraftBackup(id, state.sections, state.version);
+    const timer = setTimeout(() => {
+      saveDraft();
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [state.sections, state.dirty, state.page?.title]);
 
-  // Publish Page
+  // 5. Leave-page guard
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (builderStore.getState().dirty) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, []);
+
+  // 6. Keyboard shortcuts
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        saveDraft();
+      } else if (mod && e.shiftKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        builderStore.redo();
+      } else if (mod && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        builderStore.undo();
+      } else if (mod && e.key.toLowerCase() === 'd' && state.selectedId) {
+        e.preventDefault();
+        builderStore.duplicateSection(state.selectedId);
+      } else if (e.key === 'Escape') {
+        builderStore.selectSection(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [state.selectedId]);
+
   const handlePublish = async () => {
-    if (!siteId || !page) return;
     setPublishing(true);
-    setError(null);
     try {
-      // First persist current draft
-      await apiRequest(`/admin/pages/${page.id}`, {
-        method: 'PUT',
-        siteId,
-        body: { draft: currentSections },
-      });
-
-      // Call publish endpoint
-      const published = await apiRequest<PageData>(`/admin/pages/${page.id}/publish`, {
-        method: 'POST',
-        siteId,
-      });
-      setPage(published);
-      setIsDirty(false);
-      setSuccess('Page published successfully and live site cache revalidated!');
-      setTimeout(() => setSuccess(null), 3000);
-      reloadPreview();
-    } catch (err: unknown) {
-      const msg = err instanceof ApiError ? err.message : 'Failed to publish page';
-      setError(msg);
+      await saveDraft();
+      await apiRequest(`/admin/pages/${id}/publish`, { method: 'POST' });
+      await loadPage();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Publish failed');
     } finally {
       setPublishing(false);
     }
   };
 
-  // Schedule Publish
-  const handleSchedule = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!siteId || !page || !scheduleDateTime) return;
-    setSaving(true);
-    try {
-      await apiRequest(`/admin/pages/${page.id}/schedule`, {
-        method: 'POST',
-        siteId,
-        body: { scheduledAt: new Date(scheduleDateTime).toISOString() },
-      });
-      setIsScheduleOpen(false);
-      setSuccess(`Page scheduled to publish at ${new Date(scheduleDateTime).toLocaleString()}`);
-      setTimeout(() => setSuccess(null), 3000);
-      fetchPage();
-    } catch (err: unknown) {
-      const msg = err instanceof ApiError ? err.message : 'Failed to schedule publish';
-      setError(msg);
-    } finally {
-      setSaving(false);
-    }
-  };
+  const selectedSection = useMemo(
+    () => state.sections.find((s) => s.id === state.selectedId) || null,
+    [state.sections, state.selectedId],
+  );
+  const selectedDef = selectedSection ? SECTION_DEFINITIONS[selectedSection.type] : null;
 
-  // Restore Revision
-  const handleRestoreRevision = async (revId: string) => {
-    if (!siteId || !page) return;
-    if (!confirm('Are you sure you want to restore this historical revision into your draft?')) return;
-    try {
-      const updated = await apiRequest<PageData>(`/admin/pages/${page.id}/revisions/${revId}/restore`, {
-        method: 'POST',
-        siteId,
-      });
-      const restored = (updated.draft || []) as SectionInstance[];
-      updateSectionsWithHistory(restored);
-      setIsRevisionsOpen(false);
-      setSuccess('Revision restored into draft.');
-      setTimeout(() => setSuccess(null), 3000);
-      reloadPreview();
-    } catch (err: unknown) {
-      const msg = err instanceof ApiError ? err.message : 'Failed to restore revision';
-      setError(msg);
-    }
-  };
-
-  // Section List Actions
-  const handleMoveSection = (index: number, direction: 'up' | 'down') => {
-    const updated = [...currentSections];
-    const targetIdx = direction === 'up' ? index - 1 : index + 1;
-    if (targetIdx < 0 || targetIdx >= updated.length) return;
-    const temp = updated[index];
-    const target = updated[targetIdx];
-    if (temp && target) {
-      updated[index] = target;
-      updated[targetIdx] = temp;
-      updateSectionsWithHistory(updated);
-    }
-  };
-
-  const handleToggleSectionEnabled = (secId: string) => {
-    const updated = currentSections.map((s) =>
-      s.id === secId ? { ...s, enabled: !s.enabled } : s,
+  const catalogEntries = useMemo(() => {
+    const q = sectionSearch.trim().toLowerCase();
+    return Object.values(SECTION_DEFINITIONS).filter(
+      (d) =>
+        !q ||
+        d.title.toLowerCase().includes(q) ||
+        d.description.toLowerCase().includes(q) ||
+        d.type.toLowerCase().includes(q),
     );
-    updateSectionsWithHistory(updated);
-  };
+  }, [sectionSearch]);
 
-  const handleDuplicateSection = (sec: SectionInstance) => {
-    const newSec: SectionInstance = {
-      ...sec,
-      id: `sec_${Date.now()}`,
-    };
-    const idx = currentSections.findIndex((s) => s.id === sec.id);
-    const updated = [...currentSections];
-    updated.splice(idx + 1, 0, newSec);
-    updateSectionsWithHistory(updated);
-    setSelectedSectionId(newSec.id);
-  };
-
-  const handleDeleteSection = (secId: string) => {
-    if (currentSections.length <= 1) {
-      alert('A page must have at least one section.');
-      return;
-    }
-    const updated = currentSections.filter((s) => s.id !== secId);
-    updateSectionsWithHistory(updated);
-    if (selectedSectionId === secId && updated[0]) {
-      setSelectedSectionId(updated[0].id);
-    }
-  };
-
-  const handleAddSectionType = (type: SectionType) => {
-    const def = SECTION_DEFINITIONS[type];
-    if (!def) return;
-
-    const newSec: SectionInstance = {
-      id: `sec_${type}_${Date.now()}`,
-      type,
-      variant: def.defaultVariant,
-      enabled: true,
-      content: JSON.parse(JSON.stringify(def.defaultContent)),
-      settings: JSON.parse(JSON.stringify(def.defaultSettings || DEFAULT_SECTION_SETTINGS)),
-    };
-
-    const updated = [...currentSections, newSec];
-    updateSectionsWithHistory(updated);
-    setSelectedSectionId(newSec.id);
-    setIsAddSectionOpen(false);
-  };
-
-  // Update selected section properties
-  const updateSelectedSection = (
-    updater: (sec: SectionInstance) => SectionInstance,
-  ) => {
-    if (!selectedSectionId) return;
-    const updated = currentSections.map((s) =>
-      s.id === selectedSectionId ? updater(s) : s,
-    );
-    updateSectionsWithHistory(updated);
-  };
-
-  const reloadPreview = () => {
-    const iframe = document.getElementById('page-builder-preview-iframe') as HTMLIFrameElement;
-    if (iframe) iframe.src = iframe.src;
-  };
-
-  // Device width mapping for preview container
-  const deviceWidthMap = {
-    mobile: '360px',
-    tablet: '768px',
-    desktop: '1280px',
-    wide: '100%',
-  };
-
-  if (loading && !page) {
+  if (loading) {
     return (
-      <div className="flex items-center justify-center h-[calc(100vh-4rem)] bg-slate-50">
-        <div className="flex flex-col items-center gap-3">
-          <RefreshCw className="w-8 h-8 text-blue-600 animate-spin" />
-          <p className="text-sm font-medium text-slate-600">Loading Page Builder...</p>
-        </div>
+      <div className="h-[80vh] flex items-center justify-center text-slate-500">
+        <Loader2 className="w-6 h-6 animate-spin mr-2" /> Loading Page Builder v3...
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)] -m-4 sm:-m-6 lg:-m-8 bg-slate-100 overflow-hidden">
-      {/* 1. TOP ACTION BAR */}
-      <header className="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between shrink-0 z-30 shadow-xs">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/pages"
-            className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"
-            title="Back to Pages List"
-          >
+    <div className="fixed inset-0 z-40 bg-slate-100 flex flex-col">
+      {/* Top Bar */}
+      <header className="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <Link href="/pages" className="p-2 rounded-lg hover:bg-slate-100 text-slate-600">
             <ArrowLeft className="w-4 h-4" />
           </Link>
-
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="font-bold text-sm text-slate-900 leading-none">
-                {page?.title || 'Loading Page...'}
-              </h2>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                  page?.status === 'PUBLISHED'
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : page?.status === 'SCHEDULED'
-                    ? 'bg-purple-100 text-purple-800'
-                    : 'bg-amber-100 text-amber-800'
-                }`}
-              >
-                {page?.status || 'Draft'}
-              </span>
-              {isDirty && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                  <span>Unsaved changes</span>
-                </span>
-              )}
-            </div>
-            <span className="text-[11px] font-mono text-slate-400">
-              /{page?.slug || ''}
-            </span>
-          </div>
+          <input
+            type="text"
+            value={state.page?.title || ''}
+            onChange={(e) => builderStore.setTitle(e.target.value)}
+            className="font-bold text-sm text-slate-900 bg-transparent border border-transparent hover:border-slate-200 focus:border-blue-500 rounded px-2 py-1 outline-none"
+          />
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">
+            {state.page?.status}
+          </span>
         </div>
 
-        {/* Action Controls */}
+        {/* Device Switcher */}
+        <div className="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+          {(
+            [
+              ['mobile', Smartphone, '375px'],
+              ['tablet', Tablet, '768px'],
+              ['laptop', Laptop, '1280px'],
+              ['desktop', Monitor, '1440px'],
+              ['wide', Maximize2, '100%'],
+            ] as const
+          ).map(([dev, Icon, label]) => (
+            <button
+              key={dev}
+              type="button"
+              title={label}
+              onClick={() => builderStore.setDevice(dev)}
+              className={`p-1.5 rounded text-xs ${
+                state.device === dev ? 'bg-white text-blue-600 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+            </button>
+          ))}
+        </div>
+
+        {/* Actions */}
         <div className="flex items-center gap-2">
-          {/* Undo / Redo */}
-          <div className="flex items-center bg-slate-100 rounded-lg p-0.5 mr-2">
-            <button
-              onClick={handleUndo}
-              disabled={historyIndex <= 0}
-              className="p-1.5 text-slate-600 hover:text-slate-900 disabled:opacity-30 rounded cursor-pointer"
-              title="Undo (Ctrl+Z)"
-            >
-              <Undo2 className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={handleRedo}
-              disabled={historyIndex >= history.length - 1}
-              className="p-1.5 text-slate-600 hover:text-slate-900 disabled:opacity-30 rounded cursor-pointer"
-              title="Redo (Ctrl+Shift+Z)"
-            >
-              <Redo2 className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* Revisions History Drawer button */}
           <button
-            onClick={() => setIsRevisionsOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer shadow-xs"
+            type="button"
+            disabled={state.past.length === 0}
+            onClick={() => builderStore.undo()}
+            className="p-1.5 rounded hover:bg-slate-100 disabled:opacity-30"
+            title="Undo (Ctrl+Z)"
           >
-            <History className="w-3.5 h-3.5" />
-            <span>Revisions</span>
+            <Undo2 className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            disabled={state.future.length === 0}
+            onClick={() => builderStore.redo()}
+            className="p-1.5 rounded hover:bg-slate-100 disabled:opacity-30"
+            title="Redo (Ctrl+Shift+Z)"
+          >
+            <Redo2 className="w-4 h-4" />
           </button>
 
-          {/* Save Draft */}
-          <button
-            onClick={() => handleSaveDraft(false)}
-            disabled={saving}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer shadow-xs"
-          >
-            <Save className="w-3.5 h-3.5" />
-            <span>{saving ? 'Saving...' : 'Save Draft'}</span>
-          </button>
+          <span className="text-xs text-slate-500 px-2 flex items-center gap-1">
+            {state.saveState === 'saving' && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            {state.saveState === 'saved' && <Check className="w-3.5 h-3.5 text-emerald-600" />}
+            {state.saveState === 'conflict' && <AlertTriangle className="w-3.5 h-3.5 text-red-600" />}
+            {state.saveState}
+          </span>
 
-          {/* Schedule Publish */}
           <button
-            onClick={() => setIsScheduleOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-purple-700 bg-purple-50 border border-purple-200 hover:bg-purple-100 rounded-lg transition-colors cursor-pointer"
+            type="button"
+            onClick={saveDraft}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-300 bg-white rounded-lg text-xs font-medium hover:bg-slate-50"
           >
-            <Clock className="w-3.5 h-3.5" />
-            <span>Schedule</span>
+            <Save className="w-3.5 h-3.5" /> Save
           </button>
-
-          {/* Publish */}
           <button
-            onClick={handlePublish}
+            type="button"
             disabled={publishing}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors cursor-pointer shadow-sm"
+            onClick={handlePublish}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-700 disabled:opacity-50"
           >
-            <Send className="w-3.5 h-3.5" />
-            <span>{publishing ? 'Publishing...' : 'Publish'}</span>
+            {publishing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+            Publish
           </button>
         </div>
       </header>
 
-      {/* Notifications */}
-      {error && (
-        <div className="bg-red-500 text-white text-xs font-semibold px-4 py-2 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4" />
-            <span>{error}</span>
-          </div>
-          <button onClick={() => setError(null)} className="font-bold">✕</button>
-        </div>
-      )}
-      {success && (
-        <div className="bg-emerald-600 text-white text-xs font-semibold px-4 py-2 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Check className="w-4 h-4" />
-            <span>{success}</span>
-          </div>
-          <button onClick={() => setSuccess(null)} className="font-bold">✕</button>
-        </div>
-      )}
-
-      {/* 2. THREE-PANE BODY */}
-      <div className="flex-1 flex overflow-hidden">
-        {/* PANE 1: LEFT SIDEBAR (SECTIONS LIST) - 280px */}
-        <aside className="w-72 bg-white border-r border-slate-200 flex flex-col shrink-0">
-          <div className="p-3 border-b border-slate-100 flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-slate-500" />
-              <span className="font-bold text-xs text-slate-800 uppercase tracking-wider">
-                Sections ({currentSections.length})
-              </span>
-            </div>
-
+      {/* Banners */}
+      {restoreBanner && (
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-center justify-between text-xs text-amber-900">
+          <span>A newer local draft backup was found in this browser.</span>
+          <div className="flex gap-2">
             <button
-              onClick={() => setIsAddSectionOpen(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-md transition-colors cursor-pointer"
+              onClick={() => {
+                builderStore.replaceSectionsFromRestore(restoreBanner);
+                setRestoreBanner(null);
+              }}
+              className="px-2.5 py-1 bg-amber-600 text-white rounded font-medium"
             >
-              <Plus className="w-3 h-3" />
-              <span>Add</span>
+              Restore
+            </button>
+            <button
+              onClick={() => {
+                clearDraftBackup(id);
+                setRestoreBanner(null);
+              }}
+              className="px-2.5 py-1 border border-amber-300 rounded"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
+      {state.saveState === 'conflict' && (
+        <div className="bg-red-50 border-b border-red-200 px-4 py-2 flex items-center justify-between text-xs text-red-800">
+          <span>409 Conflict: This page was updated elsewhere. Reload the latest version before continuing.</span>
+          <button onClick={loadPage} className="px-3 py-1 bg-red-600 text-white rounded font-medium">
+            Reload Latest
+          </button>
+        </div>
+      )}
+
+      {error && (
+        <div className="bg-red-50 border-b border-red-200 px-4 py-2 text-xs text-red-700">{error}</div>
+      )}
+
+      {/* Main 3-Pane Layout */}
+      <div className="flex-1 flex overflow-hidden">
+        {/* Left Panel */}
+        <aside className="w-72 bg-white border-r border-slate-200 flex flex-col shrink-0">
+          <div className="flex border-b border-slate-200">
+            <button
+              onClick={() => setLeftTab('sections')}
+              className={`flex-1 py-2.5 text-xs font-semibold ${
+                leftTab === 'sections' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-slate-500'
+              }`}
+            >
+              Sections ({state.sections.length})
+            </button>
+            <button
+              onClick={() => setLeftTab('add')}
+              className={`flex-1 py-2.5 text-xs font-semibold ${
+                leftTab === 'add' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-slate-500'
+              }`}
+            >
+              + Add Section
             </button>
           </div>
 
           <div className="flex-1 overflow-y-auto p-3 space-y-2">
-            {currentSections.map((sec, index) => {
-              const def = SECTION_DEFINITIONS[sec.type];
-              const isSelected = sec.id === selectedSectionId;
-
-              return (
+            {leftTab === 'sections' ? (
+              state.sections.map((sec, idx) => (
                 <div
                   key={sec.id}
-                  onClick={() => setSelectedSectionId(sec.id)}
-                  className={`p-3 rounded-lg border text-left cursor-pointer transition-all ${
-                    isSelected
-                      ? 'border-blue-600 bg-blue-50/60 ring-2 ring-blue-500/10'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
-                  } ${!sec.enabled ? 'opacity-50' : ''}`}
+                  onClick={() => builderStore.selectSection(sec.id)}
+                  className={`p-2.5 rounded-lg border text-xs cursor-pointer flex items-center justify-between gap-2 ${
+                    state.selectedId === sec.id
+                      ? 'border-blue-500 bg-blue-50/70'
+                      : 'border-slate-200 hover:bg-slate-50'
+                  }`}
                 >
-                  <div className="flex items-center justify-between gap-1 mb-1.5">
-                    <span className="font-bold text-xs text-slate-900 truncate">
-                      {def?.title || sec.type}
-                    </span>
-
-                    {/* Quick Section Actions */}
-                    <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        onClick={() => handleToggleSectionEnabled(sec.id)}
-                        className="p-1 text-slate-400 hover:text-slate-800 rounded"
-                        title={sec.enabled ? 'Disable section' : 'Enable section'}
-                      >
-                        {sec.enabled ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3 text-red-500" />}
-                      </button>
-
-                      <button
-                        onClick={() => handleDuplicateSection(sec)}
-                        className="p-1 text-slate-400 hover:text-slate-800 rounded"
-                        title="Duplicate section"
-                      >
-                        <Copy className="w-3 h-3" />
-                      </button>
-
-                      <button
-                        onClick={() => handleDeleteSection(sec.id)}
-                        className="p-1 text-slate-400 hover:text-red-600 rounded"
-                        title="Delete section"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-800 truncate">
+                      {SECTION_DEFINITIONS[sec.type]?.title || sec.type}
                     </div>
+                    <div className="text-[10px] text-slate-400">{sec.variant}</div>
                   </div>
-
-                  <div className="flex items-center justify-between text-[11px] text-slate-400">
-                    <span className="truncate max-w-[140px]">Variant: {sec.variant}</span>
-
-                    {/* Reorder Buttons */}
-                    <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        onClick={() => handleMoveSection(index, 'up')}
-                        disabled={index === 0}
-                        className="p-0.5 hover:text-slate-800 disabled:opacity-20 cursor-pointer"
-                        title="Move Up"
-                      >
-                        <ChevronUp className="w-3 h-3" />
-                      </button>
-                      <button
-                        onClick={() => handleMoveSection(index, 'down')}
-                        disabled={index === currentSections.length - 1}
-                        className="p-0.5 hover:text-slate-800 disabled:opacity-20 cursor-pointer"
-                        title="Move Down"
-                      >
-                        <ChevronDown className="w-3 h-3" />
-                      </button>
-                    </div>
+                  <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      onClick={() => builderStore.moveSection(idx, idx - 1)}
+                      disabled={idx === 0}
+                      className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30"
+                    >
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => builderStore.moveSection(idx, idx + 1)}
+                      disabled={idx === state.sections.length - 1}
+                      className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30"
+                    >
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => builderStore.toggleVisibility(sec.id)}
+                      className="p-1 text-slate-400 hover:text-slate-700"
+                    >
+                      {sec.enabled ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5 text-amber-600" />}
+                    </button>
+                    <button
+                      onClick={() => builderStore.duplicateSection(sec.id)}
+                      className="p-1 text-slate-400 hover:text-slate-700"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => builderStore.removeSection(sec.id)}
+                      className="p-1 text-red-400 hover:text-red-600"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
-              );
-            })}
+              ))
+            ) : (
+              <div className="space-y-3">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+                  <input
+                    type="text"
+                    placeholder="Search sections..."
+                    value={sectionSearch}
+                    onChange={(e) => setSectionSearch(e.target.value)}
+                    className="w-full pl-8 pr-3 py-1.5 border border-slate-300 rounded-lg text-xs"
+                  />
+                </div>
+                {catalogEntries.map((def) => (
+                  <button
+                    key={def.type}
+                    type="button"
+                    onClick={() => {
+                      builderStore.addSection(def.type as SectionType);
+                      setLeftTab('sections');
+                    }}
+                    className="w-full text-left p-2.5 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition-colors"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-xs text-slate-800">{def.title}</span>
+                      <Plus className="w-3.5 h-3.5 text-blue-600" />
+                    </div>
+                    <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-2">{def.description}</p>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </aside>
 
-        {/* PANE 2: CENTRE PREVIEW IFRAME */}
-        <main className="flex-1 flex flex-col bg-slate-200/80 overflow-hidden">
-          {/* Preview Toolbar */}
-          <div className="h-11 bg-slate-900 text-white px-4 flex items-center justify-between shrink-0">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-300">Live Draft Preview</span>
-              <a
-                href={`http://localhost:3000/${page?.slug || ''}?preview=true&token=${previewToken}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs font-mono text-blue-400 hover:underline flex items-center gap-1"
-              >
-                <span>http://localhost:3000/{page?.slug || ''}</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            </div>
-
-            {/* Device Width Toggles */}
-            <div className="flex items-center gap-1 bg-slate-800 p-0.5 rounded-md">
-              <button
-                onClick={() => setPreviewDevice('mobile')}
-                className={`p-1.5 rounded cursor-pointer ${
-                  previewDevice === 'mobile' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
-                }`}
-                title="Mobile (360px)"
-              >
-                <Smartphone className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={() => setPreviewDevice('tablet')}
-                className={`p-1.5 rounded cursor-pointer ${
-                  previewDevice === 'tablet' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
-                }`}
-                title="Tablet (768px)"
-              >
-                <Tablet className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={() => setPreviewDevice('desktop')}
-                className={`p-1.5 rounded cursor-pointer ${
-                  previewDevice === 'desktop' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
-                }`}
-                title="Desktop (1280px)"
-              >
-                <Laptop className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={() => setPreviewDevice('wide')}
-                className={`p-1.5 rounded cursor-pointer ${
-                  previewDevice === 'wide' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
-                }`}
-                title="Full Responsive Width"
-              >
-                <Monitor className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <button
-              onClick={reloadPreview}
-              className="p-1 text-slate-400 hover:text-white rounded hover:bg-slate-800 transition-colors"
-              title="Refresh Iframe"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* Iframe Viewport Container */}
-          <div className="flex-1 overflow-auto p-4 flex items-center justify-center">
-            <div
-              className="bg-white shadow-2xl transition-all h-full rounded border border-slate-300 overflow-hidden flex flex-col"
-              style={{ width: deviceWidthMap[previewDevice] }}
-            >
-              {page && previewToken ? (
-                <iframe
-                  id="page-builder-preview-iframe"
-                  src={`http://localhost:3000/${page.slug || ''}?preview=true&token=${previewToken}`}
-                  className="w-full h-full border-none"
-                  title="CITC Live Preview"
-                />
-              ) : (
-                <div className="flex-1 flex items-center justify-center text-xs text-slate-400">
-                  Loading Preview Frame...
-                </div>
-              )}
-            </div>
+        {/* Center Preview Canvas */}
+        <main className="flex-1 overflow-auto p-4 flex justify-center bg-slate-200/70">
+          <div
+            style={{ width: DEVICE_WIDTHS[state.device] }}
+            className="bg-white shadow-xl rounded-lg overflow-hidden transition-all duration-200 h-full min-h-[600px]"
+          >
+            <iframe
+              ref={iframeRef}
+              src={`${WEB_BASE_URL}/__builder?pageId=${id}`}
+              className="w-full h-full border-0"
+              title="Page Builder Live Preview"
+            />
           </div>
         </main>
 
-        {/* PANE 3: RIGHT SIDEBAR (SECTION INSPECTOR) - 340px */}
-        <aside className="w-84 bg-white border-l border-slate-200 flex flex-col shrink-0">
-          {selectedSection ? (
-            <div className="flex flex-col h-full">
-              {/* Inspector Header */}
-              <div className="p-3 border-b border-slate-100 flex items-center justify-between">
-                <div>
-                  <h3 className="font-bold text-xs text-slate-900 leading-tight">
-                    {SECTION_DEFINITIONS[selectedSection.type]?.title || selectedSection.type}
-                  </h3>
-                  <span className="text-[10px] text-slate-400 font-mono">
-                    ID: {selectedSection.id}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-xs">
+        {/* Right Inspector */}
+        <aside className="w-80 bg-white border-l border-slate-200 flex flex-col shrink-0">
+          {selectedSection && selectedDef ? (
+            <>
+              <div className="flex border-b border-slate-200">
+                {(['content', 'design', 'advanced'] as const).map((t) => (
                   <button
-                    onClick={() => setActiveInspectorTab('content')}
-                    className={`px-2 py-1 rounded font-semibold transition-colors cursor-pointer ${
-                      activeInspectorTab === 'content'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                    key={t}
+                    onClick={() => setInspectorTab(t)}
+                    className={`flex-1 py-2.5 text-xs font-semibold capitalize ${
+                      inspectorTab === t ? 'text-blue-600 border-b-2 border-blue-600' : 'text-slate-500'
                     }`}
                   >
-                    Content
+                    {t}
                   </button>
-                  <button
-                    onClick={() => setActiveInspectorTab('design')}
-                    className={`px-2 py-1 rounded font-semibold transition-colors cursor-pointer ${
-                      activeInspectorTab === 'design'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Design
-                  </button>
-                  <button
-                    onClick={() => setActiveInspectorTab('advanced')}
-                    className={`px-2 py-1 rounded font-semibold transition-colors cursor-pointer ${
-                      activeInspectorTab === 'advanced'
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Advanced
-                  </button>
-                </div>
+                ))}
               </div>
 
-              {/* Inspector Tab Content */}
               <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                {/* 1. CONTENT TAB */}
-                {activeInspectorTab === 'content' && (
-                  <div className="space-y-4">
-                    {SECTION_DEFINITIONS[selectedSection.type]?.fields.map((f) => {
-                      const rawVal = (selectedSection.content as Record<string, unknown>)[f.name];
-                      const val = typeof rawVal === 'string' ? rawVal : '';
-
-                      if (f.widget === 'textarea') {
-                        return (
-                          <div key={f.name}>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
-                              {f.label}
-                            </label>
-                            <textarea
-                              rows={3}
-                              value={val || ''}
-                              onChange={(e) =>
-                                updateSelectedSection((s) => ({
-                                  ...s,
-                                  content: { ...s.content, [f.name]: e.target.value },
-                                }))
-                              }
-                              className="w-full p-2 text-xs bg-slate-50 border border-slate-200 rounded-md text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                            />
-                          </div>
-                        );
-                      }
-
-                      if (f.widget === 'select') {
-                        return (
-                          <div key={f.name}>
-                            <label className="block text-xs font-semibold text-slate-700 mb-1">
-                              {f.label}
-                            </label>
-                            <select
-                              value={val || ''}
-                              onChange={(e) =>
-                                updateSelectedSection((s) => ({
-                                  ...s,
-                                  content: { ...s.content, [f.name]: e.target.value },
-                                }))
-                              }
-                              className="w-full p-2 text-xs bg-white border border-slate-300 rounded-md text-slate-800"
-                            >
-                              {f.options?.map((opt) => (
-                                <option key={opt.value} value={opt.value}>
-                                  {opt.label}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        );
-                      }
-
-                      if (f.widget === 'toggle') {
-                        return (
-                          <div key={f.name} className="flex items-center gap-2 pt-1">
-                            <input
-                              type="checkbox"
-                              id={f.name}
-                              checked={typeof rawVal === 'boolean' ? rawVal : true}
-                              onChange={(e) =>
-                                updateSelectedSection((s) => ({
-                                  ...s,
-                                  content: { ...s.content, [f.name]: e.target.checked },
-                                }))
-                              }
-                              className="rounded border-slate-300 text-blue-600"
-                            />
-                            <label htmlFor={f.name} className="text-xs font-semibold text-slate-700 cursor-pointer">
-                              {f.label}
-                            </label>
-                          </div>
-                        );
-                      }
-
-                      // Default text/media input
-                      return (
-                        <div key={f.name}>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1">
-                            {f.label}
-                          </label>
-                          <input
-                            type="text"
-                            value={val || ''}
-                            onChange={(e) =>
-                              updateSelectedSection((s) => ({
-                                ...s,
-                                content: { ...s.content, [f.name]: e.target.value },
-                              }))
-                            }
-                            className="w-full px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md text-slate-800 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
+                {inspectorTab === 'content' && (
+                  <FieldRenderer
+                    fields={selectedDef.fields || []}
+                    content={(selectedSection.content as Record<string, unknown>) || {}}
+                    onChange={(path, val) => builderStore.updateField(selectedSection.id, path, val)}
+                  />
                 )}
 
-                {/* 2. DESIGN TAB */}
-                {activeInspectorTab === 'design' && (
+                {inspectorTab === 'design' && (
                   <div className="space-y-4">
-                    {/* Variant Switcher */}
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Layout Variant
-                      </label>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">Variant</label>
                       <select
                         value={selectedSection.variant}
-                        onChange={(e) =>
-                          updateSelectedSection((s) => ({
-                            ...s,
-                            variant: e.target.value,
-                          }))
-                        }
-                        className="w-full p-2 text-xs bg-white border border-slate-300 rounded-md text-slate-800"
+                        onChange={(e) => builderStore.updateVariant(selectedSection.id, e.target.value)}
+                        className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white"
                       >
-                        {SECTION_DEFINITIONS[selectedSection.type]?.variants.map((v) => (
+                        {(selectedDef.variants || []).map((v) => (
                           <option key={v.id} value={v.id}>
                             {v.label}
                           </option>
                         ))}
                       </select>
                     </div>
-
-                    {/* Background Type */}
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Background Style
-                      </label>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">Padding Top</label>
                       <select
-                        value={selectedSection.settings?.background?.type || 'none'}
+                        value={selectedSection.settings?.paddingTop || 'lg'}
                         onChange={(e) =>
-                          updateSelectedSection((s) => ({
-                            ...s,
-                            settings: {
-                              ...s.settings,
-                              background: {
-                                ...s.settings?.background,
-                                type: e.target.value as 'none' | 'color' | 'gradient' | 'image' | 'video',
-                              },
-                            },
-                          }))
+                          builderStore.updateSettings(selectedSection.id, {
+                            paddingTop: e.target.value as 'none' | 'sm' | 'md' | 'lg' | 'xl',
+                          })
                         }
-                        className="w-full p-2 text-xs bg-white border border-slate-300 rounded-md text-slate-800"
+                        className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white"
                       >
-                        <option value="none">None (Default Background)</option>
-                        <option value="gradient">Brand Gradient</option>
-                        <option value="image">Background Image</option>
+                        {['none', 'sm', 'md', 'lg', 'xl'].map((p) => (
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
+                        ))}
                       </select>
                     </div>
-
-                    {selectedSection.settings?.background?.type === 'image' && (
-                      <div className="pt-1">
-                        <MediaField
-                          label="Background Image Asset"
-                          value={selectedSection.settings?.background?.imageUrl || null}
-                          onChange={(id) =>
-                            updateSelectedSection((s) => ({
-                              ...s,
-                              settings: {
-                                ...s.settings,
-                                background: {
-                                  ...s.settings?.background,
-                                  type: 'image',
-                                  imageUrl: id || undefined,
-                                },
-                              },
-                            }))
-                          }
-                          accept="image"
-                          aspectHint="16:9"
-                        />
-                      </div>
-                    )}
-
-                    {/* Padding Top & Bottom */}
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
-                          Padding Top
-                        </label>
-                        <select
-                          value={selectedSection.settings?.paddingTop || 'md'}
-                          onChange={(e) =>
-                            updateSelectedSection((s) => ({
-                              ...s,
-                              settings: { ...s.settings, paddingTop: e.target.value as 'none' | 'sm' | 'md' | 'lg' | 'xl' },
-                            }))
-                          }
-                          className="w-full p-1.5 text-xs bg-white border border-slate-300 rounded-md text-slate-800"
-                        >
-                          <option value="none">None (0px)</option>
-                          <option value="sm">Small (py-6)</option>
-                          <option value="md">Standard (py-16)</option>
-                          <option value="lg">Large (py-24)</option>
-                          <option value="xl">Hero (py-32)</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
-                          Padding Bottom
-                        </label>
-                        <select
-                          value={selectedSection.settings?.paddingBottom || 'md'}
-                          onChange={(e) =>
-                            updateSelectedSection((s) => ({
-                              ...s,
-                              settings: { ...s.settings, paddingBottom: e.target.value as 'none' | 'sm' | 'md' | 'lg' | 'xl' },
-                            }))
-                          }
-                          className="w-full p-1.5 text-xs bg-white border border-slate-300 rounded-md text-slate-800"
-                        >
-                          <option value="none">None (0px)</option>
-                          <option value="sm">Small (py-6)</option>
-                          <option value="md">Standard (py-16)</option>
-                          <option value="lg">Large (py-24)</option>
-                          <option value="xl">Hero (py-32)</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    {/* Container Width */}
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Container Width
-                      </label>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">Padding Bottom</label>
                       <select
-                        value={selectedSection.settings?.width || 'container'}
+                        value={selectedSection.settings?.paddingBottom || 'lg'}
                         onChange={(e) =>
-                          updateSelectedSection((s) => ({
-                            ...s,
-                            settings: { ...s.settings, width: e.target.value as 'container' | 'wide' | 'full' },
-                          }))
+                          builderStore.updateSettings(selectedSection.id, {
+                            paddingBottom: e.target.value as 'none' | 'sm' | 'md' | 'lg' | 'xl',
+                          })
                         }
-                        className="w-full p-2 text-xs bg-white border border-slate-300 rounded-md text-slate-800"
+                        className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs bg-white"
                       >
-                        <option value="container">Standard Container (1280px)</option>
-                        <option value="wide">Wide Container (1536px)</option>
-                        <option value="full">Full Edge-to-Edge Width</option>
+                        {['none', 'sm', 'md', 'lg', 'xl'].map((p) => (
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>
                 )}
 
-                {/* 3. ADVANCED TAB */}
-                {activeInspectorTab === 'advanced' && (
+                {inspectorTab === 'advanced' && (
                   <div className="space-y-4">
-                    {/* Anchor ID */}
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        HTML Anchor ID (for in-page jumps)
-                      </label>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">Anchor ID</label>
                       <input
                         type="text"
-                        placeholder="e.g. services-section"
                         value={selectedSection.settings?.anchorId || ''}
                         onChange={(e) =>
-                          updateSelectedSection((s) => ({
-                            ...s,
-                            settings: { ...s.settings, anchorId: e.target.value },
-                          }))
+                          builderStore.updateSettings(selectedSection.id, { anchorId: e.target.value })
                         }
-                        className="w-full px-2.5 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md text-slate-800"
+                        className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs"
                       />
                     </div>
-
-                    {/* Responsive Visibility Toggles */}
-                    <div className="space-y-2 pt-2 border-t border-slate-100">
-                      <span className="block text-xs font-semibold text-slate-700">
-                        Responsive Device Visibility
-                      </span>
-
-                      <div className="flex flex-col gap-2">
-                        <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={selectedSection.settings?.visibility?.mobile ?? true}
-                            onChange={(e) =>
-                              updateSelectedSection((s) => ({
-                                ...s,
-                                settings: {
-                                  ...s.settings,
-                                  visibility: {
-                                    mobile: e.target.checked,
-                                    tablet: s.settings?.visibility?.tablet ?? true,
-                                    desktop: s.settings?.visibility?.desktop ?? true,
-                                  },
-                                },
-                              }))
-                            }
-                            className="rounded border-slate-300 text-blue-600"
-                          />
-                          <span>Visible on Mobile Devices (&lt; 640px)</span>
-                        </label>
-
-                        <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={selectedSection.settings?.visibility?.tablet ?? true}
-                            onChange={(e) =>
-                              updateSelectedSection((s) => ({
-                                ...s,
-                                settings: {
-                                  ...s.settings,
-                                  visibility: {
-                                    mobile: s.settings?.visibility?.mobile ?? true,
-                                    tablet: e.target.checked,
-                                    desktop: s.settings?.visibility?.desktop ?? true,
-                                  },
-                                },
-                              }))
-                            }
-                            className="rounded border-slate-300 text-blue-600"
-                          />
-                          <span>Visible on Tablets (640px – 1024px)</span>
-                        </label>
-
-                        <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={selectedSection.settings?.visibility?.desktop ?? true}
-                            onChange={(e) =>
-                              updateSelectedSection((s) => ({
-                                ...s,
-                                settings: {
-                                  ...s.settings,
-                                  visibility: {
-                                    mobile: s.settings?.visibility?.mobile ?? true,
-                                    tablet: s.settings?.visibility?.tablet ?? true,
-                                    desktop: e.target.checked,
-                                  },
-                                },
-                              }))
-                            }
-                            className="rounded border-slate-300 text-blue-600"
-                          />
-                          <span>Visible on Desktop Screens (&gt; 1024px)</span>
-                        </label>
-                      </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">Custom CSS Class</label>
+                      <input
+                        type="text"
+                        value={selectedSection.settings?.cssClass || ''}
+                        onChange={(e) =>
+                          builderStore.updateSettings(selectedSection.id, { cssClass: e.target.value })
+                        }
+                        className="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-1">Section JSON</label>
+                      <pre className="p-2 bg-slate-900 text-slate-100 rounded text-[10px] overflow-auto max-h-48">
+                        {JSON.stringify(selectedSection, null, 2)}
+                      </pre>
                     </div>
                   </div>
                 )}
               </div>
-            </div>
+            </>
           ) : (
             <div className="flex-1 flex items-center justify-center p-6 text-center text-xs text-slate-400">
-              Select a section on the left to edit its parameters.
+              Select a section on the left or click in the preview to edit its properties.
             </div>
           )}
         </aside>
       </div>
-
-      {/* MODAL 1: ADD SECTION GALLERY */}
-      {isAddSectionOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[85vh] flex flex-col overflow-hidden">
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-base text-slate-900">Add New Section</h3>
-                <p className="text-xs text-slate-500">
-                  Select a section component to insert into your page layout.
-                </p>
-              </div>
-              <button
-                onClick={() => setIsAddSectionOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-800 rounded"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Category Filter Pills & Search */}
-            <div className="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-1 overflow-x-auto">
-                {['all', 'heroes', 'content', 'collections', 'social-proof', 'cta', 'forms', 'utility'].map(
-                  (cat) => (
-                    <button
-                      key={cat}
-                      onClick={() => setSectionFilterCategory(cat)}
-                      className={`px-3 py-1 rounded-full text-xs font-semibold capitalize cursor-pointer ${
-                        sectionFilterCategory === cat
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      {cat}
-                    </button>
-                  ),
-                )}
-              </div>
-
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
-                <input
-                  type="text"
-                  placeholder="Search sections..."
-                  value={sectionSearchQuery}
-                  onChange={(e) => setSectionSearchQuery(e.target.value)}
-                  className="pl-8 pr-3 py-1 text-xs bg-white border border-slate-300 rounded-md text-slate-800 w-48"
-                />
-              </div>
-            </div>
-
-            {/* Gallery Grid */}
-            <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-              {Object.values(SECTION_DEFINITIONS)
-                .filter(
-                  (def) =>
-                    (sectionFilterCategory === 'all' || def.category === sectionFilterCategory) &&
-                    (def.title.toLowerCase().includes(sectionSearchQuery.toLowerCase()) ||
-                      def.description.toLowerCase().includes(sectionSearchQuery.toLowerCase())),
-                )
-                .map((def) => (
-                  <div
-                    key={def.type}
-                    onClick={() => handleAddSectionType(def.type)}
-                    className="p-4 rounded-xl border border-slate-200 hover:border-blue-500 hover:shadow-md transition-all cursor-pointer bg-white flex flex-col justify-between group"
-                  >
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full inline-block mb-2">
-                        {def.category}
-                      </span>
-                      <h4 className="font-bold text-sm text-slate-900 group-hover:text-blue-600 transition-colors">
-                        {def.title}
-                      </h4>
-                      <p className="text-xs text-slate-500 mt-1 line-clamp-2">
-                        {def.description}
-                      </p>
-                    </div>
-
-                    <div className="pt-4 flex items-center justify-between text-[11px] text-slate-400 border-t border-slate-100 mt-3">
-                      <span>{def.variants.length} layout variants</span>
-                      <span className="font-semibold text-blue-600 group-hover:translate-x-0.5 transition-transform">
-                        + Insert
-                      </span>
-                    </div>
-                  </div>
-                ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 2: REVISIONS DRAWER */}
-      {isRevisionsOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex justify-end">
-          <div className="bg-white w-full max-w-md h-full shadow-2xl flex flex-col p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div>
-                <h3 className="font-bold text-base text-slate-900">Revision History</h3>
-                <p className="text-xs text-slate-500">Historical snapshots created at each publish action.</p>
-              </div>
-              <button onClick={() => setIsRevisionsOpen(false)} className="p-1 text-slate-400 hover:text-slate-800">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto space-y-3">
-              {page?.revisions && page.revisions.length > 0 ? (
-                page.revisions.map((rev) => (
-                  <div key={rev.id} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-800">
-                        {new Date(rev.createdAt).toLocaleString()}
-                      </span>
-                      <button
-                        onClick={() => handleRestoreRevision(rev.id)}
-                        className="px-2.5 py-1 text-[11px] font-bold text-blue-700 bg-white border border-blue-200 rounded hover:bg-blue-50 cursor-pointer"
-                      >
-                        Restore
-                      </button>
-                    </div>
-                    {rev.note && <p className="text-xs text-slate-500">{rev.note}</p>}
-                  </div>
-                ))
-              ) : (
-                <p className="text-xs text-slate-400 py-8 text-center">No past revisions recorded yet.</p>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 3: SCHEDULE PUBLISH */}
-      {isScheduleOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-2xl max-w-sm w-full p-6 space-y-4">
-            <div className="flex items-center gap-2 text-purple-600">
-              <Calendar className="w-5 h-5" />
-              <h3 className="font-bold text-base text-slate-900">Schedule Publishing</h3>
-            </div>
-            <p className="text-xs text-slate-500">
-              Select date and time for automated publication. The background worker publishes automatically when scheduled.
-            </p>
-
-            <form onSubmit={handleSchedule} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Target Date & Time
-                </label>
-                <input
-                  type="datetime-local"
-                  required
-                  value={scheduleDateTime}
-                  onChange={(e) => setScheduleDateTime(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-800"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsScheduleOpen(false)}
-                  className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="px-4 py-1.5 text-xs font-bold text-white bg-purple-600 hover:bg-purple-700 rounded-lg cursor-pointer"
-                >
-                  Confirm Schedule
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

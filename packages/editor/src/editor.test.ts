@@ -20,3 +20,4 @@ describe('@citc/editor paste-cleanup', () => {
     expect(cleaned).toContain('<p>Hello</p>');
   });
 });
+

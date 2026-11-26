@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
   Logger,
 } from '@nestjs/common';
 import { prisma, Prisma } from '@citc/db';
@@ -187,12 +188,22 @@ export class PagesService {
       template?: string;
       draft?: unknown;
       seo?: unknown;
+      version?: number;
     },
   ) {
     const page = await this.getPageById(siteId, id);
 
+    if (dto.version !== undefined && dto.version !== page.version) {
+      throw new ConflictException({
+        message: 'Page was modified in another tab or session.',
+        serverVersion: page.version,
+        serverDraft: page.draft,
+      });
+    }
+
     const updateData: Prisma.PageUpdateInput = {
       updatedById: userId,
+      version: { increment: 1 },
     };
 
     if (dto.title) updateData.title = dto.title;

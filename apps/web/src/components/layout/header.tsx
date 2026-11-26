@@ -129,11 +129,13 @@ export function Header({
     document.cookie = `theme=${themeStr}; path=/; max-age=31536000; SameSite=Lax`;
   };
 
-  const ctaText = settings?.ctaText || 'Get a Quote';
+  const rawCta = settings?.ctaText;
+  const ctaText = rawCta && rawCta !== 'Get a Quote' ? rawCta : '';
   const ctaUrl = settings?.ctaUrl || '/contact';
 
   return (
-    <header
+    <>
+      <header
       ref={headerRef}
       data-hydrated={hydrated ? 'true' : undefined}
       className={`w-full z-40 transition-all duration-200 ${
@@ -372,10 +374,11 @@ export function Header({
           </div>
         </div>
       </div>
+    </header>
 
-      {/* Mobile Drawer (<=1024px) */}
+      {/* Mobile Drawer (<=1024px) — rendered outside <header> so backdrop-blur does not trap fixed positioning */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div className="fixed inset-0 z-[70] lg:hidden">
           {/* Backdrop */}
           <div
             onClick={() => setMobileMenuOpen(false)}
@@ -406,6 +409,21 @@ export function Header({
                   const isExpanded = activeMobileAccordion === item.id;
 
                   if (!hasChildren) {
+                    if (item.url === 'action:open-counselling') {
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setMobileMenuOpen(false);
+                            openCounselling({ source: 'header-mobile' });
+                          }}
+                          className="w-full text-left block px-3 py-2.5 rounded-lg text-sm font-semibold text-blue-600 dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                        >
+                          {item.label}
+                        </button>
+                      );
+                    }
                     return (
                       <Link
                         key={item.id}
@@ -473,14 +491,17 @@ export function Header({
 
             {/* Mobile Footer & CTA */}
             <div className="pt-6 border-t border-slate-100 dark:border-slate-800 space-y-4">
-              <Link
-                href={ctaUrl}
-                onClick={() => setMobileMenuOpen(false)}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openCounselling({ source: 'header-mobile' });
+                }}
                 className="w-full py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-2 shadow-md shadow-blue-600/20"
               >
-                <span>{ctaText}</span>
+                <span>{ctaText || 'Book Free Counselling'}</span>
                 <ArrowRight className="w-4 h-4" />
-              </Link>
+              </button>
 
               {contact?.phones?.[0] && (
                 <p className="text-center text-xs text-slate-500">
@@ -491,6 +512,6 @@ export function Header({
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }

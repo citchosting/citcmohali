@@ -692,3 +692,4 @@ export function VisitCentreSection({
     </SectionWrapper>
   );
 }
+

@@ -321,4 +321,4 @@
 - [x] Step 2.F — Seed (Centre Profile, Courses, Batches, Events, Placements, Reviews, Gallery, Centre Homepage template)
 - [x] Step 2.G — SEO/GEO (JSON-LD schemas, no AggregateRating, local title templates, llms.txt)
 - [x] Step 2.H — Docs & DECISIONS.md
-- [ ] Step 3 — Verification (Vitest, Playwright, Axe, Lighthouse ≥ 90, `pnpm prod:local`)
+- [x] Step 3 — Verification (Vitest, Playwright, Axe, Lighthouse ≥ 90, `pnpm prod:local`)

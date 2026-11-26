@@ -118,9 +118,9 @@ describe('Sections Renderer Suite', () => {
     expect(pos2).toBeLessThan(pos3);
   });
 
-  it('supports all 29 section types registered in SECTION_DEFINITIONS', () => {
+  it('supports all 37 section types registered in SECTION_DEFINITIONS', () => {
     const allRegisteredTypes = Object.keys(SECTION_DEFINITIONS);
-    expect(allRegisteredTypes.length).toBe(29);
+    expect(allRegisteredTypes.length).toBe(37);
     expect(allRegisteredTypes).toContain('hero');
     expect(allRegisteredTypes).toContain('services-grid');
     expect(allRegisteredTypes).toContain('custom-html');

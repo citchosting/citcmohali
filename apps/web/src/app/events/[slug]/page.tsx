@@ -51,3 +51,4 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
     </div>
   );
 }
+

@@ -10,3 +10,4 @@ export async function fetchPublic<T>(path: string, fallback: T): Promise<T> {
     return fallback;
   }
 }
+

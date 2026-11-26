@@ -127,10 +127,13 @@ export async function apiRequest<T = unknown>(
   if (token) headers['Authorization'] = `Bearer ${token}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
+  const serializedBody =
+    body !== undefined ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined;
+
   const res = await fetch(`${API_BASE}${path}`, {
     ...fetchOptions,
     headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: serializedBody,
     credentials: 'include',
   });
 
@@ -142,7 +145,7 @@ export async function apiRequest<T = unknown>(
       const retryRes = await fetch(`${API_BASE}${path}`, {
         ...fetchOptions,
         headers,
-        body: body !== undefined ? JSON.stringify(body) : undefined,
+        body: serializedBody,
         credentials: 'include',
       });
       return handleResponse<T>(retryRes);

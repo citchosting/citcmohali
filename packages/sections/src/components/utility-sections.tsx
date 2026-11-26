@@ -28,8 +28,8 @@ export function TimelineSection({ section }: { section: SectionInstance<SectionC
             <div className="absolute left-1.5 top-1.5 w-4 h-4 rounded-full bg-blue-600 ring-4 ring-blue-100" />
             <div className="space-y-1">
               <span className="text-xs font-bold text-blue-600">{it.year}</span>
-              <h4 className="text-base font-bold text-[var(--color-text,#0f172a)]">{it.title}</h4>
-              <p className="text-xs text-[var(--color-text-muted,#64748b)] leading-relaxed">{it.text}</p>
+              <h4 className="text-base font-bold text-[var(--color-text)]">{it.title}</h4>
+              <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">{it.text}</p>
             </div>
           </div>
         ))}
@@ -64,9 +64,9 @@ export function TabsSection({ section }: { section: SectionInstance<SectionConte
         </div>
 
         {tabs[active] && (
-          <div className="p-8 rounded-[var(--radius-card,12px)] bg-[var(--color-surface,#f8fafc)] border border-[var(--color-border,#e2e8f0)] space-y-3">
-            <h3 className="text-xl font-bold text-[var(--color-text,#0f172a)]">{tabs[active].title}</h3>
-            <p className="text-sm text-[var(--color-text-muted,#64748b)] leading-relaxed">
+          <div className="p-8 rounded-[var(--radius-card)] bg-[var(--color-surface)] border border-[var(--color-border)] space-y-3">
+            <h3 className="text-xl font-bold text-[var(--color-text)]">{tabs[active].title}</h3>
+            <p className="text-sm text-[var(--color-text-muted)] leading-relaxed">
               {tabs[active].text}
             </p>
           </div>
@@ -87,7 +87,7 @@ export function GallerySection({ section }: { section: SectionInstance<SectionCo
         {images.map((img: SectionContent, i: number) => (
           <div
             key={i}
-            className="rounded-[var(--radius-card,12px)] overflow-hidden border border-slate-200 shadow-sm aspect-4/3 relative group"
+            className="rounded-[var(--radius-card)] overflow-hidden border border-slate-200 shadow-sm aspect-4/3 relative group"
           >
             <img src={img.url} alt={img.caption || 'Gallery'} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
             {img.caption && (
@@ -108,7 +108,7 @@ export function VideoSection({ section }: { section: SectionInstance<SectionCont
 
   return (
     <SectionWrapper settings={settings}>
-      <div className="max-w-4xl mx-auto rounded-[var(--radius-card,16px)] overflow-hidden shadow-lg border border-slate-200 aspect-16/9 bg-slate-900 relative flex items-center justify-center">
+      <div className="max-w-4xl mx-auto rounded-[var(--radius-card)] overflow-hidden shadow-lg border border-slate-200 aspect-16/9 bg-slate-900 relative flex items-center justify-center">
         {content.posterUrl && (
           <img src={content.posterUrl} alt="Video poster" className="absolute inset-0 w-full h-full object-cover opacity-60" />
         )}
@@ -136,7 +136,7 @@ export function AwardsSection({ section }: { section: SectionInstance<SectionCon
         {items.map((aw: SectionContent, i: number) => (
           <div
             key={i}
-            className="p-6 rounded-[var(--radius-card,12px)] bg-[var(--color-surface,#f8fafc)] border border-slate-200 text-center space-y-2"
+            className="p-6 rounded-[var(--radius-card)] bg-[var(--color-surface)] border border-slate-200 text-center space-y-2"
           >
             <Award className="w-8 h-8 text-amber-500 mx-auto mb-2" />
             <h4 className="font-bold text-sm text-slate-900">{aw.title}</h4>
@@ -156,7 +156,7 @@ export function ContactSection({ section }: { section: SectionInstance<SectionCo
   return (
     <SectionWrapper settings={settings}>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start max-w-5xl mx-auto">
-        <div className="lg:col-span-7 bg-[var(--color-surface,#f8fafc)] p-8 rounded-[var(--radius-card,16px)] border border-slate-200 shadow-sm">
+        <div className="lg:col-span-7 bg-[var(--color-surface)] p-8 rounded-[var(--radius-card)] border border-slate-200 shadow-sm">
           {submitted ? (
             <div className="py-12 text-center space-y-3">
               <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
@@ -252,7 +252,7 @@ export function MapSection({ section }: { section: SectionInstance<SectionConten
 
   return (
     <SectionWrapper settings={settings}>
-      <div className="rounded-[var(--radius-card,16px)] overflow-hidden border border-slate-200 aspect-21/9 shadow-sm">
+      <div className="rounded-[var(--radius-card)] overflow-hidden border border-slate-200 aspect-21/9 shadow-sm">
         <iframe
           src={content.embedUrl || 'https://maps.google.com/maps?q=Chandigarh+IT+Park&t=&z=13&ie=UTF8&iwloc=&output=embed'}
           className="w-full h-full border-none"
@@ -270,7 +270,7 @@ export function NewsletterSection({ section }: { section: SectionInstance<Sectio
 
   return (
     <SectionWrapper settings={settings}>
-      <div className="p-8 sm:p-12 rounded-[var(--radius-card,16px)] bg-blue-50 border border-blue-200 text-center max-w-2xl mx-auto space-y-4">
+      <div className="p-8 sm:p-12 rounded-[var(--radius-card)] bg-blue-50 border border-blue-200 text-center max-w-2xl mx-auto space-y-4">
         <Mail className="w-8 h-8 text-blue-600 mx-auto" />
         <h3 className="text-2xl font-bold text-slate-900">{content.title}</h3>
         <p className="text-xs text-slate-600">{content.subtitle}</p>
@@ -315,7 +315,7 @@ export function CareersListSection({ section }: { section: SectionInstance<Secti
         {jobs.map((job: SectionContent, i: number) => (
           <div
             key={i}
-            className="p-6 rounded-[var(--radius-card,12px)] bg-[var(--color-surface,#f8fafc)] border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm"
+            className="p-6 rounded-[var(--radius-card)] bg-[var(--color-surface)] border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm"
           >
             <div className="space-y-1">
               <h4 className="text-base font-bold text-slate-900">{job.title}</h4>
@@ -345,7 +345,7 @@ export function RichTextSection({ section }: { section: SectionInstance<SectionC
   return (
     <SectionWrapper settings={settings}>
       <div
-        className={`${maxWidth} mx-auto prose dark:prose-invert text-sm text-[var(--color-text,#334155)] leading-relaxed space-y-4`}
+        className={`${maxWidth} mx-auto prose dark:prose-invert text-sm text-[var(--color-text)] leading-relaxed space-y-4`}
         dangerouslySetInnerHTML={{ __html: content.html || '' }}
       />
     </SectionWrapper>
@@ -409,7 +409,7 @@ export function SpacerSection({ section }: { section: SectionInstance<SectionCon
   if (variant === 'divider-line') {
     return (
       <div className="container mx-auto px-4" style={{ paddingTop: '24px', paddingBottom: '24px' }}>
-        <hr className="border-t border-[var(--color-border,#e2e8f0)]" />
+        <hr className="border-t border-[var(--color-border)]" />
       </div>
     );
   }
@@ -417,7 +417,7 @@ export function SpacerSection({ section }: { section: SectionInstance<SectionCon
   if (variant === 'divider-gradient') {
     return (
       <div className="container mx-auto px-4" style={{ paddingTop: '24px', paddingBottom: '24px' }}>
-        <div className="h-0.5 bg-gradient-to-r from-transparent via-[var(--color-primary,#2563eb)] to-transparent opacity-60" />
+        <div className="h-0.5 bg-gradient-to-r from-transparent via-[var(--color-primary)] to-transparent opacity-60" />
       </div>
     );
   }

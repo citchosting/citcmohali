@@ -43,3 +43,4 @@ ALTER TABLE "User" ADD CONSTRAINT "User_roleId_fkey" FOREIGN KEY ("roleId") REFE
 
 -- Delete obsolete "Super Admin" role
 DELETE FROM "Role" WHERE name = 'Super Admin';
+

@@ -73,7 +73,7 @@ export function HeroSection({ section }: { section: SectionInstance<HeroContent>
                 <a
                   href={primaryCta.url || '/contact'}
                   target={primaryCta.target || '_self'}
-                  className="w-full sm:w-auto px-7 py-3.5 rounded-[var(--radius-button,8px)] font-semibold text-sm bg-[var(--color-primary)] text-[var(--color-primary-contrast)] shadow-[var(--shadow-md)] hover:opacity-95 transition-all text-center"
+                  className="w-full sm:w-auto px-7 py-3.5 rounded-[var(--radius-button)] font-semibold text-sm bg-[var(--color-primary)] text-[var(--color-primary-contrast)] shadow-[var(--shadow-md)] hover:opacity-95 transition-all text-center"
                 >
                   {primaryCta.label || 'Get in Touch'}
                 </a>
@@ -82,7 +82,7 @@ export function HeroSection({ section }: { section: SectionInstance<HeroContent>
                 <a
                   href={secondaryCta.url || '/services'}
                   target={secondaryCta.target || '_self'}
-                  className="w-full sm:w-auto px-7 py-3.5 rounded-[var(--radius-button,8px)] font-semibold text-sm bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] hover:bg-[var(--color-surface-hover)] transition-all text-center"
+                  className="w-full sm:w-auto px-7 py-3.5 rounded-[var(--radius-button)] font-semibold text-sm bg-[var(--color-surface)] text-[var(--color-text)] border border-[var(--color-border)] hover:bg-[var(--color-surface-hover)] transition-all text-center"
                 >
                   {secondaryCta.label || 'Explore Capabilities'}
                 </a>
@@ -92,20 +92,20 @@ export function HeroSection({ section }: { section: SectionInstance<HeroContent>
 
           {/* Trust Badges */}
           {content.badgeText && (
-            <p className="text-xs text-[var(--color-text-muted,#94a3b8)] font-medium pt-2">
+            <p className="text-xs text-[var(--color-text-muted)] font-medium pt-2">
               🔒 {content.badgeText}
             </p>
           )}
 
           {/* Inline Hero Stats */}
           {content.stats && content.stats.length > 0 && (
-            <div className="grid grid-cols-3 gap-4 pt-6 border-t border-[var(--color-border,#e2e8f0)]">
+            <div className="grid grid-cols-3 gap-4 pt-6 border-t border-[var(--color-border)]">
               {content.stats.map((st, i) => (
                 <div key={i}>
-                  <p className="text-2xl sm:text-3xl font-extrabold text-[var(--color-primary,#2563eb)]">
+                  <p className="text-2xl sm:text-3xl font-extrabold text-[var(--color-primary)]">
                     {st.value}
                   </p>
-                  <p className="text-xs text-[var(--color-text-muted,#64748b)] mt-0.5">{st.label}</p>
+                  <p className="text-xs text-[var(--color-text-muted)] mt-0.5">{st.label}</p>
                 </div>
               ))}
             </div>
@@ -115,7 +115,7 @@ export function HeroSection({ section }: { section: SectionInstance<HeroContent>
         {/* Media Column if not centered */}
         {!isCentered && (
           <div className="lg:w-1/2 w-full relative">
-            <div className="relative rounded-[var(--radius-card,16px)] overflow-hidden shadow-[var(--shadow-lg)] border border-[var(--color-border,#e2e8f0)] bg-[var(--color-surface,#f8fafc)] aspect-4/3 flex items-center justify-center">
+            <div className="relative rounded-[var(--radius-card)] overflow-hidden shadow-[var(--shadow-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] aspect-4/3 flex items-center justify-center">
               {content.imageUrl ? (
                 <img
                   src={content.imageUrl}

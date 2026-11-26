@@ -131,7 +131,7 @@ export function tokensToCss(tokens: ThemeTokens, customCss?: string): string {
   --header-height: ${tokens.layout.headerHeight};
 }
 
-[data-theme="dark"] {
+[data-theme="dark"], .dark {
   ${paletteToCssVars(tokens.colors.dark)}
 }
 

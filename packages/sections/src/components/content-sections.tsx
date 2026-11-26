@@ -46,7 +46,7 @@ export function LogoStripSection({ section }: { section: SectionInstance<Section
   return (
     <SectionWrapper settings={settings}>
       {content.headline && (
-        <p className="text-center text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted,#64748b)] mb-8">
+        <p className="text-center text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-8">
           {content.headline}
         </p>
       )}
@@ -54,7 +54,7 @@ export function LogoStripSection({ section }: { section: SectionInstance<Section
         {logos.map((logo: SectionContent, idx: number) => (
           <div
             key={idx}
-            className="flex items-center gap-2 text-sm sm:text-base font-bold text-[var(--color-text-muted,#64748b)] grayscale hover:grayscale-0 transition-all cursor-pointer"
+            className="flex items-center gap-2 text-sm sm:text-base font-bold text-[var(--color-text-muted)] grayscale hover:grayscale-0 transition-all cursor-pointer"
           >
             {logo.logoUrl ? (
               <img src={logo.logoUrl} alt={logo.name} className="h-7 w-auto object-contain" />
@@ -82,17 +82,17 @@ export function ServicesGridSection({ section }: { section: SectionInstance<Sect
           return (
             <div
               key={item.id || idx}
-              className="p-8 rounded-[var(--radius-card,12px)] bg-[var(--color-surface,#f8fafc)] border border-[var(--color-border,#e2e8f0)] shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] transition-all flex flex-col justify-between group"
+              className="p-8 rounded-[var(--radius-card)] bg-[var(--color-surface)] border border-[var(--color-border)] shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] transition-all flex flex-col justify-between group"
             >
               <div>
-                <div className="w-12 h-12 rounded-[var(--radius-md,8px)] bg-[var(--color-primary-subtle,#eff6ff)] text-[var(--color-primary,#2563eb)] flex items-center justify-center font-bold text-xl mb-6 group-hover:scale-105 transition-transform">
+                <div className="w-12 h-12 rounded-[var(--radius-md)] bg-[var(--color-primary-subtle)] text-[var(--color-primary)] flex items-center justify-center font-bold text-xl mb-6 group-hover:scale-105 transition-transform">
                   <IconComponent className="w-6 h-6" />
                 </div>
-                <h3 className="text-xl font-bold text-[var(--color-text,#0f172a)] mb-3">
+                <h3 className="text-xl font-bold text-[var(--color-text)] mb-3">
                   {item.title}
                 </h3>
                 {content.showExcerpt !== false && item.excerpt && (
-                  <p className="text-sm text-[var(--color-text-muted,#64748b)] leading-relaxed mb-6">
+                  <p className="text-sm text-[var(--color-text-muted)] leading-relaxed mb-6">
                     {item.excerpt}
                   </p>
                 )}
@@ -101,7 +101,7 @@ export function ServicesGridSection({ section }: { section: SectionInstance<Sect
               {item.url && (
                 <a
                   href={item.url}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-primary,#2563eb)] group-hover:gap-2.5 transition-all pt-2"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)] group-hover:gap-2.5 transition-all pt-2"
                 >
                   <span>Learn more</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -129,22 +129,22 @@ export function AboutIntroSection({ section }: { section: SectionInstance<Sectio
       >
         <div className="lg:w-1/2 space-y-6">
           {content.eyebrow && (
-            <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-primary,#2563eb)]">
+            <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-primary)]">
               {content.eyebrow}
             </span>
           )}
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-[var(--color-text,#0f172a)] leading-tight">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-[var(--color-text)] leading-tight">
             {content.title}
           </h2>
-          <p className="text-base text-[var(--color-text-muted,#64748b)] leading-relaxed">
+          <p className="text-base text-[var(--color-text-muted)] leading-relaxed">
             {content.text}
           </p>
 
           {content.bullets && (
             <ul className="space-y-3 pt-2">
               {content.bullets.map((b: string, i: number) => (
-                <li key={i} className="flex items-start gap-3 text-sm text-[var(--color-text,#334155)]">
-                  <CheckCircle className="w-4 h-4 text-[var(--color-primary,#2563eb)] shrink-0 mt-0.5" />
+                <li key={i} className="flex items-start gap-3 text-sm text-[var(--color-text)]">
+                  <CheckCircle className="w-4 h-4 text-[var(--color-primary)] shrink-0 mt-0.5" />
                   <span>{b}</span>
                 </li>
               ))}
@@ -155,7 +155,7 @@ export function AboutIntroSection({ section }: { section: SectionInstance<Sectio
             <div className="pt-4">
               <a
                 href={content.ctaUrl}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-[var(--radius-button,8px)] font-semibold text-xs bg-[var(--color-primary,#2563eb)] text-white shadow-sm hover:opacity-95 transition-all"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-[var(--radius-button)] font-semibold text-xs bg-[var(--color-primary)] text-white shadow-sm hover:opacity-95 transition-all"
               >
                 <span>{content.ctaLabel || 'Learn More'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -165,7 +165,7 @@ export function AboutIntroSection({ section }: { section: SectionInstance<Sectio
         </div>
 
         <div className="lg:w-1/2 w-full relative">
-          <div className="rounded-[var(--radius-card,16px)] overflow-hidden shadow-[var(--shadow-md)] border border-[var(--color-border,#e2e8f0)] bg-slate-100 aspect-4/3 relative">
+          <div className="rounded-[var(--radius-card)] overflow-hidden shadow-[var(--shadow-md)] border border-[var(--color-border)] bg-slate-100 aspect-4/3 relative">
             {content.imageUrl ? (
               <img src={content.imageUrl} alt={content.title} className="w-full h-full object-cover" />
             ) : (
@@ -176,7 +176,7 @@ export function AboutIntroSection({ section }: { section: SectionInstance<Sectio
 
             {content.badgeNumber && (
               <div className="absolute bottom-6 left-6 p-4 rounded-xl bg-white shadow-xl border border-slate-100 max-w-xs flex items-center gap-3">
-                <span className="text-3xl font-extrabold text-[var(--color-primary,#2563eb)]">
+                <span className="text-3xl font-extrabold text-[var(--color-primary)]">
                   {content.badgeNumber}
                 </span>
                 <span className="text-xs font-semibold text-slate-700 leading-tight">
@@ -204,13 +204,13 @@ export function StatsSection({ section }: { section: SectionInstance<SectionCont
           return (
             <div
               key={i}
-              className="p-6 rounded-[var(--radius-card,12px)] bg-[var(--color-surface,#f8fafc)] border border-[var(--color-border,#e2e8f0)] text-center space-y-2 shadow-[var(--shadow-sm)]"
+              className="p-6 rounded-[var(--radius-card)] bg-[var(--color-surface)] border border-[var(--color-border)] text-center space-y-2 shadow-[var(--shadow-sm)]"
             >
-              <Icon className="w-5 h-5 mx-auto text-[var(--color-primary,#2563eb)] mb-2" />
-              <p className="text-3xl sm:text-4xl font-extrabold text-[var(--color-primary,#2563eb)] tracking-tight">
+              <Icon className="w-5 h-5 mx-auto text-[var(--color-primary)] mb-2" />
+              <p className="text-3xl sm:text-4xl font-extrabold text-[var(--color-primary)] tracking-tight">
                 {st.value}
               </p>
-              <p className="text-xs sm:text-sm font-medium text-[var(--color-text-muted,#64748b)]">
+              <p className="text-xs sm:text-sm font-medium text-[var(--color-text-muted)]">
                 {st.label}
               </p>
             </div>
@@ -234,7 +234,7 @@ export function FeaturesSection({ section }: { section: SectionInstance<SectionC
           return (
             <div
               key={i}
-              className="p-8 rounded-[var(--radius-card,12px)] bg-[var(--color-surface)] border border-[var(--color-border)] shadow-[var(--shadow-sm)] space-y-4"
+              className="p-8 rounded-[var(--radius-card)] bg-[var(--color-surface)] border border-[var(--color-border)] shadow-[var(--shadow-sm)] space-y-4"
             >
               <div className="w-10 h-10 rounded-lg bg-[var(--color-primary-subtle)] text-[var(--color-primary)] flex items-center justify-center font-bold">
                 <Icon className="w-5 h-5" />
@@ -262,13 +262,13 @@ export function ProcessSection({ section }: { section: SectionInstance<SectionCo
         {steps.map((st: SectionContent, i: number) => (
           <div
             key={i}
-            className="p-6 rounded-[var(--radius-card,12px)] bg-[var(--color-surface,#f8fafc)] border border-[var(--color-border,#e2e8f0)] space-y-3 relative overflow-hidden"
+            className="p-6 rounded-[var(--radius-card)] bg-[var(--color-surface)] border border-[var(--color-border)] space-y-3 relative overflow-hidden"
           >
-            <span className="text-4xl font-black text-[var(--color-primary-subtle,#dbeafe)] select-none">
+            <span className="text-4xl font-black text-[var(--color-primary-subtle)] select-none">
               {st.number}
             </span>
-            <h4 className="text-base font-bold text-[var(--color-text,#0f172a)]">{st.title}</h4>
-            <p className="text-xs text-[var(--color-text-muted,#64748b)] leading-relaxed">{st.text}</p>
+            <h4 className="text-base font-bold text-[var(--color-text)]">{st.title}</h4>
+            <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">{st.text}</p>
           </div>
         ))}
       </div>
@@ -288,15 +288,15 @@ export function IndustriesSection({ section }: { section: SectionInstance<Sectio
           <a
             key={i}
             href={ind.url || `/industries/${ind.slug || ''}`}
-            className="p-6 rounded-[var(--radius-card,12px)] bg-[var(--color-surface,#f8fafc)] border border-[var(--color-border,#e2e8f0)] hover:border-[var(--color-primary,#2563eb)] hover:shadow-md transition-all group block space-y-3"
+            className="p-6 rounded-[var(--radius-card)] bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-primary)] hover:shadow-md transition-all group block space-y-3"
           >
-            <div className="w-10 h-10 rounded-lg bg-[var(--color-primary-subtle,#eff6ff)] text-[var(--color-primary,#2563eb)] flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-lg bg-[var(--color-primary-subtle)] text-[var(--color-primary)] flex items-center justify-center font-bold">
               <Globe className="w-5 h-5" />
             </div>
-            <h3 className="text-base font-bold text-[var(--color-text,#0f172a)] group-hover:text-[var(--color-primary,#2563eb)] transition-colors">
+            <h3 className="text-base font-bold text-[var(--color-text)] group-hover:text-[var(--color-primary)] transition-colors">
               {ind.title}
             </h3>
-            <p className="text-xs text-[var(--color-text-muted,#64748b)] leading-relaxed line-clamp-3">
+            <p className="text-xs text-[var(--color-text-muted)] leading-relaxed line-clamp-3">
               {ind.excerpt}
             </p>
           </a>
@@ -318,7 +318,7 @@ export function PortfolioSection({ section }: { section: SectionInstance<Section
           <a
             key={i}
             href={p.url || `/projects/${p.slug || ''}`}
-            className="group rounded-[var(--radius-card,12px)] overflow-hidden border border-[var(--color-border,#e2e8f0)] bg-[var(--color-surface,#f8fafc)] shadow-sm hover:shadow-md transition-all flex flex-col"
+            className="group rounded-[var(--radius-card)] overflow-hidden border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm hover:shadow-md transition-all flex flex-col"
           >
             <div className="aspect-16/10 bg-slate-200 overflow-hidden relative">
               {p.coverUrl ? (
@@ -341,14 +341,14 @@ export function PortfolioSection({ section }: { section: SectionInstance<Section
 
             <div className="p-6 flex-1 flex flex-col justify-between space-y-2">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-primary,#2563eb)]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-primary)]">
                   {p.client || 'Enterprise Client'}
                 </p>
-                <h3 className="text-lg font-bold text-[var(--color-text,#0f172a)] group-hover:text-[var(--color-primary,#2563eb)] transition-colors line-clamp-2">
+                <h3 className="text-lg font-bold text-[var(--color-text)] group-hover:text-[var(--color-primary)] transition-colors line-clamp-2">
                   {p.title}
                 </h3>
               </div>
-              <span className="text-xs font-semibold text-[var(--color-primary,#2563eb)] inline-flex items-center gap-1 pt-2">
+              <span className="text-xs font-semibold text-[var(--color-primary)] inline-flex items-center gap-1 pt-2">
                 <span>View Case Study</span>
                 <ArrowRight className="w-3 h-3" />
               </span>
@@ -377,8 +377,8 @@ export function TechStackSection({ section }: { section: SectionInstance<Section
                 onClick={() => setActiveTab(idx)}
                 className={`px-4 py-2 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
                   activeTab === idx
-                    ? 'bg-[var(--color-primary,#2563eb)] text-white shadow-sm'
-                    : 'bg-[var(--color-surface,#f8fafc)] text-slate-600 border border-slate-200 hover:bg-slate-100'
+                    ? 'bg-[var(--color-primary)] text-white shadow-sm'
+                    : 'bg-[var(--color-surface)] text-slate-600 border border-slate-200 hover:bg-slate-100'
                 }`}
               >
                 {cat.name}
@@ -390,7 +390,7 @@ export function TechStackSection({ section }: { section: SectionInstance<Section
             {categories[activeTab]?.items?.map((tech: string, i: number) => (
               <span
                 key={i}
-                className="px-4 py-2 rounded-lg bg-[var(--color-surface,#f8fafc)] border border-[var(--color-border,#e2e8f0)] text-xs font-semibold text-[var(--color-text,#0f172a)] shadow-xs"
+                className="px-4 py-2 rounded-lg bg-[var(--color-surface)] border border-[var(--color-border)] text-xs font-semibold text-[var(--color-text)] shadow-xs"
               >
                 {tech}
               </span>
@@ -413,7 +413,7 @@ export function TestimonialsSection({ section }: { section: SectionInstance<Sect
         {items.map((t: SectionContent, i: number) => (
           <div
             key={i}
-            className="p-8 rounded-[var(--radius-card,12px)] bg-[var(--color-surface,#f8fafc)] border border-[var(--color-border,#e2e8f0)] shadow-[var(--shadow-sm)] flex flex-col justify-between space-y-6"
+            className="p-8 rounded-[var(--radius-card)] bg-[var(--color-surface)] border border-[var(--color-border)] shadow-[var(--shadow-sm)] flex flex-col justify-between space-y-6"
           >
             <div className="space-y-4">
               <div className="flex items-center gap-1 text-amber-500">
@@ -421,14 +421,14 @@ export function TestimonialsSection({ section }: { section: SectionInstance<Sect
                   <Star key={idx} className="w-4 h-4 fill-amber-500" />
                 ))}
               </div>
-              <p className="text-xs sm:text-sm text-[var(--color-text,#334155)] leading-relaxed italic">
+              <p className="text-xs sm:text-sm text-[var(--color-text)] leading-relaxed italic">
                 "{t.quote}"
               </p>
             </div>
 
             <div>
-              <p className="text-sm font-bold text-[var(--color-text,#0f172a)]">{t.name}</p>
-              <p className="text-xs text-[var(--color-text-muted,#64748b)]">{t.designation}</p>
+              <p className="text-sm font-bold text-[var(--color-text)]">{t.name}</p>
+              <p className="text-xs text-[var(--color-text-muted)]">{t.designation}</p>
             </div>
           </div>
         ))}
@@ -448,7 +448,7 @@ export function TeamSection({ section }: { section: SectionInstance<SectionConte
         {members.map((m: SectionContent, i: number) => (
           <div
             key={i}
-            className="rounded-[var(--radius-card,12px)] overflow-hidden border border-[var(--color-border,#e2e8f0)] bg-[var(--color-surface,#f8fafc)] shadow-sm space-y-4 pb-6"
+            className="rounded-[var(--radius-card)] overflow-hidden border border-[var(--color-border)] bg-[var(--color-surface)] shadow-sm space-y-4 pb-6"
           >
             <div className="aspect-square bg-slate-200 overflow-hidden">
               {m.photoUrl ? (
@@ -460,12 +460,12 @@ export function TeamSection({ section }: { section: SectionInstance<SectionConte
               )}
             </div>
             <div className="px-6 space-y-1">
-              <h4 className="text-base font-bold text-[var(--color-text,#0f172a)]">{m.name}</h4>
-              <p className="text-xs text-[var(--color-primary,#2563eb)] font-semibold">
+              <h4 className="text-base font-bold text-[var(--color-text)]">{m.name}</h4>
+              <p className="text-xs text-[var(--color-primary)] font-semibold">
                 {m.designation}
               </p>
               {m.bio && (
-                <p className="text-xs text-[var(--color-text-muted,#64748b)] pt-1 line-clamp-2">
+                <p className="text-xs text-[var(--color-text-muted)] pt-1 line-clamp-2">
                   {m.bio}
                 </p>
               )}
@@ -488,24 +488,24 @@ export function PricingSection({ section }: { section: SectionInstance<SectionCo
         {plans.map((p: SectionContent, i: number) => (
           <div
             key={i}
-            className={`p-8 rounded-[var(--radius-card,16px)] bg-[var(--color-surface,#f8fafc)] border flex flex-col justify-between ${
+            className={`p-8 rounded-[var(--radius-card)] bg-[var(--color-surface)] border flex flex-col justify-between ${
               p.highlighted
-                ? 'border-[var(--color-primary,#2563eb)] ring-2 ring-[var(--color-primary,#2563eb)]/20 shadow-[var(--shadow-lg)]'
-                : 'border-[var(--color-border,#e2e8f0)] shadow-[var(--shadow-sm)]'
+                ? 'border-[var(--color-primary)] ring-2 ring-[var(--color-primary)]/20 shadow-[var(--shadow-lg)]'
+                : 'border-[var(--color-border)] shadow-[var(--shadow-sm)]'
             }`}
           >
             <div className="space-y-4">
               {p.highlighted && (
-                <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-[var(--color-primary-subtle,#eff6ff)] text-[var(--color-primary,#2563eb)] uppercase tracking-wider">
+                <span className="px-3 py-1 rounded-full text-[10px] font-bold bg-[var(--color-primary-subtle)] text-[var(--color-primary)] uppercase tracking-wider">
                   Recommended Model
                 </span>
               )}
-              <h3 className="text-xl font-bold text-[var(--color-text,#0f172a)]">{p.name}</h3>
-              <p className="text-3xl font-extrabold text-[var(--color-primary,#2563eb)]">{p.price}</p>
-              <p className="text-xs text-[var(--color-text-muted,#64748b)]">{p.description}</p>
+              <h3 className="text-xl font-bold text-[var(--color-text)]">{p.name}</h3>
+              <p className="text-3xl font-extrabold text-[var(--color-primary)]">{p.price}</p>
+              <p className="text-xs text-[var(--color-text-muted)]">{p.description}</p>
 
               {p.features && (
-                <ul className="space-y-2.5 pt-4 border-t border-[var(--color-border,#e2e8f0)] text-xs text-slate-700">
+                <ul className="space-y-2.5 pt-4 border-t border-[var(--color-border)] text-xs text-slate-700">
                   {p.features.map((f: string, fi: number) => (
                     <li key={fi} className="flex items-center gap-2">
                       <CheckCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
@@ -519,9 +519,9 @@ export function PricingSection({ section }: { section: SectionInstance<SectionCo
             <div className="pt-8">
               <a
                 href={p.ctaUrl || '/contact'}
-                className={`w-full py-3 rounded-[var(--radius-button,8px)] text-xs font-semibold text-center block transition-all ${
+                className={`w-full py-3 rounded-[var(--radius-button)] text-xs font-semibold text-center block transition-all ${
                   p.highlighted
-                    ? 'bg-[var(--color-primary,#2563eb)] text-white shadow-md hover:opacity-95'
+                    ? 'bg-[var(--color-primary)] text-white shadow-md hover:opacity-95'
                     : 'bg-white border border-slate-300 text-slate-800 hover:bg-slate-50'
                 }`}
               >
@@ -541,7 +541,7 @@ export function CtaBannerSection({ section }: { section: SectionInstance<Section
 
   return (
     <SectionWrapper settings={settings}>
-      <div className="p-8 sm:p-14 rounded-[var(--radius-card,20px)] bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white shadow-xl text-center max-w-4xl mx-auto space-y-6">
+      <div className="p-8 sm:p-14 rounded-[var(--radius-card)] bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white shadow-xl text-center max-w-4xl mx-auto space-y-6">
         <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
           {content.title}
         </h2>
@@ -554,7 +554,7 @@ export function CtaBannerSection({ section }: { section: SectionInstance<Section
           {content.primaryButton && (
             <a
               href={content.primaryButton.url || '/contact'}
-              className="w-full sm:w-auto px-7 py-3 rounded-[var(--radius-button,8px)] font-bold text-xs bg-white text-slate-900 hover:bg-slate-100 shadow-md transition-all text-center"
+              className="w-full sm:w-auto px-7 py-3 rounded-[var(--radius-button)] font-bold text-xs bg-white text-slate-900 hover:bg-slate-100 shadow-md transition-all text-center"
             >
               {content.primaryButton.label}
             </a>
@@ -562,7 +562,7 @@ export function CtaBannerSection({ section }: { section: SectionInstance<Section
           {content.secondaryButton && (
             <a
               href={content.secondaryButton.url || '/projects'}
-              className="w-full sm:w-auto px-7 py-3 rounded-[var(--radius-button,8px)] font-bold text-xs bg-slate-800/80 hover:bg-slate-800 text-white border border-slate-700 transition-all text-center"
+              className="w-full sm:w-auto px-7 py-3 rounded-[var(--radius-button)] font-bold text-xs bg-slate-800/80 hover:bg-slate-800 text-white border border-slate-700 transition-all text-center"
             >
               {content.secondaryButton.label}
             </a>
@@ -585,18 +585,18 @@ export function BlogLatestSection({ section }: { section: SectionInstance<Sectio
           <a
             key={i}
             href={post.url || `/posts/${post.slug || ''}`}
-            className="p-6 rounded-[var(--radius-card,12px)] bg-[var(--color-surface,#f8fafc)] border border-[var(--color-border,#e2e8f0)] shadow-sm hover:shadow-md transition-all group block space-y-3"
+            className="p-6 rounded-[var(--radius-card)] bg-[var(--color-surface)] border border-[var(--color-border)] shadow-sm hover:shadow-md transition-all group block space-y-3"
           >
-            <div className="flex items-center justify-between text-[11px] text-[var(--color-text-muted,#64748b)]">
-              <span className="font-bold text-[var(--color-primary,#2563eb)]">
+            <div className="flex items-center justify-between text-[11px] text-[var(--color-text-muted)]">
+              <span className="font-bold text-[var(--color-primary)]">
                 {post.category || 'Engineering'}
               </span>
               <span>{post.readTime || '5 min'}</span>
             </div>
-            <h3 className="text-base font-bold text-[var(--color-text,#0f172a)] group-hover:text-[var(--color-primary,#2563eb)] transition-colors line-clamp-2">
+            <h3 className="text-base font-bold text-[var(--color-text)] group-hover:text-[var(--color-primary)] transition-colors line-clamp-2">
               {post.title}
             </h3>
-            <p className="text-xs text-[var(--color-text-muted,#64748b)] leading-relaxed line-clamp-3">
+            <p className="text-xs text-[var(--color-text-muted)] leading-relaxed line-clamp-3">
               {post.excerpt}
             </p>
           </a>
@@ -620,21 +620,21 @@ export function FaqSection({ section }: { section: SectionInstance<SectionConten
           return (
             <div
               key={i}
-              className="rounded-[var(--radius-card,12px)] border border-[var(--color-border,#e2e8f0)] bg-[var(--color-surface,#f8fafc)] overflow-hidden"
+              className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden"
             >
               <button
                 onClick={() => setOpenIdx(isOpen ? null : i)}
-                className="w-full p-5 text-left flex items-center justify-between gap-4 font-bold text-sm text-[var(--color-text,#0f172a)] cursor-pointer"
+                className="w-full p-5 text-left flex items-center justify-between gap-4 font-bold text-sm text-[var(--color-text)] cursor-pointer"
               >
                 <span>{item.question}</span>
                 <ChevronDown
                   className={`w-4 h-4 text-slate-400 transition-transform ${
-                    isOpen ? 'rotate-180 text-[var(--color-primary,#2563eb)]' : ''
+                    isOpen ? 'rotate-180 text-[var(--color-primary)]' : ''
                   }`}
                 />
               </button>
               {isOpen && (
-                <div className="px-5 pb-5 pt-0 text-xs text-[var(--color-text-muted,#64748b)] leading-relaxed border-t border-slate-100/60 pt-3">
+                <div className="px-5 pb-5 pt-0 text-xs text-[var(--color-text-muted)] leading-relaxed border-t border-slate-100/60 pt-3">
                   {typeof item.answer === 'string'
                     ? item.answer
                     : item.answer?.text || JSON.stringify(item.answer)}

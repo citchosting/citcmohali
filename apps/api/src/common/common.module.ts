@@ -12,3 +12,4 @@ import { RbacGuard } from './guards/rbac.guard.js';
   exports: [CurrentSiteProvider, SiteScopeGuard, AuthGuard, RbacGuard],
 })
 export class CommonModule {}
+

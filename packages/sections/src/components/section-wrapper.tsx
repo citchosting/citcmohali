@@ -79,7 +79,7 @@ export function SectionWrapper({ settings, children }: SectionWrapperProps) {
 
   // 4. Background styling
   const bg = s.background;
-  let bgClass = 'bg-[var(--color-background,#ffffff)]';
+  let bgClass = 'bg-[var(--color-background)]';
   const bgStyle: React.CSSProperties = {};
 
   if (bg) {
@@ -88,10 +88,10 @@ export function SectionWrapper({ settings, children }: SectionWrapperProps) {
         bgStyle.backgroundColor = bg.colorToken;
         bgClass = '';
       } else {
-        bgClass = `bg-[var(--color-${bg.colorToken},var(--color-background,#ffffff))]`;
+        bgClass = `bg-[var(--color-${bg.colorToken})]`;
       }
     } else if (bg.type === 'gradient') {
-      bgClass = 'bg-gradient-to-br from-[var(--color-surface,#f8fafc)] via-[var(--color-background,#ffffff)] to-[var(--color-surface-alt,#f1f5f9)]';
+      bgClass = 'bg-gradient-to-br from-[var(--color-surface)] via-[var(--color-background)] to-[var(--color-surface-alt)]';
     } else if (bg.type === 'image' && bg.imageUrl) {
       bgStyle.backgroundImage = `url("${bg.imageUrl}")`;
       bgStyle.backgroundSize = 'cover';

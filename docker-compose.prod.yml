@@ -46,6 +46,8 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
+      target: builder
+    env_file: .env
     environment:
       DATABASE_URL: postgresql://citc:${POSTGRES_PASSWORD}@postgres:5432/citc
     command: ["node", "-e", "console.log('Running database migrations...'); require('child_process').execSync('pnpm --filter @citc/db db:deploy', { stdio: 'inherit' })"]

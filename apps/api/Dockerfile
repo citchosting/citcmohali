@@ -10,6 +10,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
 COPY packages/config/package.json ./packages/config/
 COPY packages/db/package.json ./packages/db/
+COPY packages/editor/package.json ./packages/editor/
 COPY packages/shared/package.json ./packages/shared/
 COPY packages/theme/package.json ./packages/theme/
 COPY packages/tsconfig/package.json ./packages/tsconfig/

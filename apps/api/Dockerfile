@@ -35,8 +35,12 @@ RUN pnpm --filter @citc/shared build
 RUN pnpm --filter @citc/theme build
 RUN pnpm --filter @citc/api build
 
-# Prune devDependencies for production
-RUN pnpm --filter @citc/api --prod deploy /app/pruned
+# Prune devDependencies for production and copy generated .prisma client
+RUN pnpm --filter @citc/api --prod deploy /app/pruned && \
+    PRISMA_SRC=$(find /app/node_modules/.pnpm -name ".prisma" -type d | head -n 1) && \
+    for d in $(find /app/pruned/node_modules/.pnpm -path "*/node_modules/@prisma/client" -type d); do \
+      cp -r "$PRISMA_SRC" "$(dirname "$(dirname "$d")")/"; \
+    done
 
 FROM base AS runner
 WORKDIR /app

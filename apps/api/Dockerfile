@@ -29,8 +29,8 @@ COPY apps/api ./apps/api
 
 # Generate Prisma client and build packages + api
 ENV NODE_ENV=production
-RUN pnpm --filter @citc/db db:generate
 RUN pnpm --filter @citc/config build
+RUN pnpm --filter @citc/db build
 RUN pnpm --filter @citc/shared build
 RUN pnpm --filter @citc/theme build
 RUN pnpm --filter @citc/api build

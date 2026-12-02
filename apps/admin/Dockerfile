@@ -35,14 +35,14 @@ ENV NEXT_PUBLIC_WEB_URL=${NEXT_PUBLIC_WEB_URL}
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_OUTPUT_STANDALONE=true
-RUN pnpm --filter @citc/db db:generate
 RUN pnpm --filter @citc/config build
+RUN pnpm --filter @citc/db build
 RUN pnpm --filter @citc/shared build
 RUN pnpm --filter @citc/theme build
 RUN pnpm --filter @citc/editor build
-RUN pnpm --filter @citc/ui build
-RUN pnpm --filter @citc/sections build
 RUN pnpm --filter @citc/renderer build
+RUN pnpm --filter @citc/sections build
+RUN mkdir -p /app/apps/admin/public
 RUN pnpm --filter @citc/admin build
 
 FROM base AS runner

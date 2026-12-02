@@ -17,7 +17,8 @@
     file_server
   }
 
-  handle /api/public/forms/* /api/public/careers/* /api/public/newsletter/* {
+  @api_public path /api/public/forms/* /api/public/careers/* /api/public/newsletter/* /api/public/counselling-leads*
+  handle @api_public {
     uri strip_prefix /api
     reverse_proxy api:4000
   }

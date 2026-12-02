@@ -120,6 +120,9 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+        APP_URL_ADMIN: ${APP_URL_ADMIN}
     restart: unless-stopped
     env_file: .env
     environment:
@@ -142,6 +145,9 @@ services:
     build:
       context: .
       dockerfile: apps/admin/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+        NEXT_PUBLIC_WEB_URL: ${SITE_URL}
     restart: unless-stopped
     env_file: .env
     environment:
@@ -167,6 +173,7 @@ services:
     environment:
       ACME_EMAIL: ${ACME_EMAIL}
       ADMIN_HOST: ${ADMIN_HOST}
+      API_HOST: ${API_HOST}
       SITE_DOMAIN: ${SITE_DOMAIN}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro

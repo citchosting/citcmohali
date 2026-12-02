@@ -31,3 +31,23 @@
   encode zstd gzip
   reverse_proxy admin:3001
 }
+
+{$API_HOST} {
+  encode zstd gzip
+
+  # Block private files completely (404)
+  @private path /uploads/private/*
+  respond @private 404
+
+  # Serve public uploads from Caddy volume
+  handle_path /uploads/* {
+    root * /srv/uploads
+    header Cache-Control "public, max-age=31536000, immutable"
+    header X-Content-Type-Options nosniff
+    file_server
+  }
+
+  handle {
+    reverse_proxy api:4000
+  }
+}

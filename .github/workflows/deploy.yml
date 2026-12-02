@@ -1,0 +1,88 @@
+name: Deploy CITC Mohali to VPS
+
+on:
+  push:
+    branches: ['main']
+  workflow_dispatch:
+
+jobs:
+  verify:
+    name: Typecheck & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.18.0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm --filter @citc/db db:generate
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+  deploy:
+    name: Deploy to VPS over SSH
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          command_timeout: 30m
+          script: |
+            set -e
+            cd "${{ secrets.VPS_TARGET_DIR }}" || exit 1
+
+            echo "=== Pull latest main ==="
+            git fetch origin main
+            git reset --hard origin/main
+
+            echo "=== Ensure .env exists ==="
+            if [ ! -f .env ]; then
+              echo "ERROR: .env file missing in ${{ secrets.VPS_TARGET_DIR }}"
+              exit 1
+            fi
+
+            echo "=== Start Postgres & Redis ==="
+            docker compose -f docker-compose.prod.yml up -d postgres redis
+
+            echo "=== Wait for Postgres ==="
+            sleep 5
+
+            echo "=== Build API, Web & Admin images ==="
+            docker compose -f docker-compose.prod.yml build api web admin
+
+            echo "=== Run Prisma Migrations ==="
+            docker compose -f docker-compose.prod.yml run --rm migrate
+
+            echo "=== Start All Production Services ==="
+            docker compose -f docker-compose.prod.yml up -d --remove-orphans
+
+            echo "=== Reload Caddy (SSL & Reverse Proxy) ==="
+            docker compose -f docker-compose.prod.yml restart caddy
+
+            echo "=== Cleanup unused images ==="
+            docker image prune -f
+
+            echo "=== Deployment Status ==="
+            docker compose -f docker-compose.prod.yml ps

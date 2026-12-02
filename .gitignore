@@ -20,6 +20,9 @@ uploads/
 *.log
 npm-debug.log*
 pnpm-debug.log*
+deploy.log
+deploy_tail.log
+run_deploy.sh
 
 # OS
 .DS_Store

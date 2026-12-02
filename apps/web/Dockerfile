@@ -10,6 +10,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
 COPY packages/config/package.json ./packages/config/
 COPY packages/db/package.json ./packages/db/
+COPY packages/editor/package.json ./packages/editor/
 COPY packages/shared/package.json ./packages/shared/
 COPY packages/theme/package.json ./packages/theme/
 COPY packages/tsconfig/package.json ./packages/tsconfig/
@@ -27,6 +28,10 @@ COPY packages ./packages
 COPY apps/web ./apps/web
 
 # Build
+ARG NEXT_PUBLIC_API_URL=http://localhost:4000
+ARG APP_URL_ADMIN=http://localhost:3001
+ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+ENV APP_URL_ADMIN=${APP_URL_ADMIN}
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_OUTPUT_STANDALONE=true
